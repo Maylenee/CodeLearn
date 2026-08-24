@@ -2,7 +2,11 @@ import React, { useState, useEffect } from "react";
 import AccountLayout from "../../components/AccountLayout";
 import { LangLogo } from "../../components/icons";
 import { Search, ArrowDown } from "lucide-react";
-import { fetchCertificates } from "../../lib/api";
+async function fetchCertificates(userId) {
+  const res = await fetch(`/api/dashboard/certificates?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard/certificates ${res.status}`);
+  return res.json();
+}
 
 export default function CertificatesPage() {
   const [userId] = useState(() => {

@@ -1,17 +1,31 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import AccountLayout from "../../components/AccountLayout";
-import { fetchDashboard } from "../../lib/api";
+async function fetchDashboard(userId) {
+  const res = await fetch(`/api/dashboard?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard ${res.status}`);
+  return res.json();
+}
 import { LangLogo } from "../../components/icons";
 
 const WD = ["S", "M", "T", "W", "T", "F", "S"];
 
 function AccessibilityIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <circle cx="12" cy="12" r="10" />
       <circle cx="12" cy="7.5" r="1.4" fill="currentColor" stroke="none" />
-      <path d="M6 9.5c2 .8 4 1.1 6 1.1s4-.3 6-1.1M12 10.6v3l-2 6M12 13.6l2 6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M6 9.5c2 .8 4 1.1 6 1.1s4-.3 6-1.1M12 10.6v3l-2 6M12 13.6l2 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -19,7 +33,13 @@ function AccessibilityIcon({ className }) {
 function ChevronDown({ className = "" }) {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" className={className}>
-      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M6 9l6 6 6-6"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -71,9 +91,7 @@ function StreakCard({ streakCurrent = 0, streakWeek = [] }) {
           <div key={i} className="flex flex-col items-center gap-1.5">
             <span className={`text-2xl ${active ? "" : "opacity-30 grayscale"}`}>🔥</span>
             <span
-              className={`text-[12px] font-medium ${
-                active ? "text-orange-500" : "text-slate-400"
-              }`}
+              className={`text-[12px] font-medium ${active ? "text-orange-500" : "text-slate-400"}`}
             >
               {labels[i]}
             </span>
@@ -89,7 +107,13 @@ function WeeklyLeagueCard({ weeklyXp = 0 }) {
   return (
     <div className="bg-white rounded-lg border border-slate-200 p-6 flex flex-col items-center text-center">
       <div className="w-16 h-16 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center mb-3">
-        <svg viewBox="0 0 24 24" className="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <svg
+          viewBox="0 0 24 24"
+          className="w-8 h-8 text-slate-300"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
           <path d="M12 2l2.6 6.2L21 9l-5 4.5L17.5 20 12 16.7 6.5 20 8 13.5 3 9l6.4-.8L12 2z" />
         </svg>
       </div>
@@ -117,7 +141,9 @@ function MyLearningCard({ learning = [] }) {
       <div className="bg-white rounded-lg border border-slate-200 p-8">
         <h2 className="text-[20px] font-bold text-slate-900 mb-5">My Learning</h2>
         <div className="flex flex-col items-center text-center py-8">
-          <p className="text-[16px] font-semibold text-slate-800">You haven't started learning yet.</p>
+          <p className="text-[16px] font-semibold text-slate-800">
+            You haven't started learning yet.
+          </p>
           <p className="text-[14px] text-slate-500 mt-1 mb-4">
             Begin your first tutorial to start tracking your progress.
           </p>
@@ -211,7 +237,10 @@ export default function DashboardPage() {
         Accessibility
         <ChevronDown />
       </button>
-      <a href="#" className="hidden sm:inline text-[14px] font-medium text-slate-700 hover:text-slate-900">
+      <a
+        href="#"
+        className="hidden sm:inline text-[14px] font-medium text-slate-700 hover:text-slate-900"
+      >
         Pricing
       </a>
     </>

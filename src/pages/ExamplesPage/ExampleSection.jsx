@@ -18,7 +18,7 @@ export default function ExampleSection({ title, items }) {
           <li
             key={i}
             className={`px-2 py-[7px] text-[15px] text-slate-800 hover:text-green-700 cursor-pointer ${
-              i % 2 === 0 ? 'bg-slate-100' : 'bg-white'
+              i % 2 === 0 ? "bg-slate-100" : "bg-white"
             }`}
           >
             {item}

@@ -1,32 +1,37 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import { useParams } from 'react-router-dom';
-import Navbar from '../../components/Navbar';
-import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from '../../data/htmlTutorial';
-import { EXAMPLES_SECTIONS, MORE_EXAMPLES } from '../../data/htmlExamples';
-import { fetchTrack } from '../../lib/api';
-import { buildSidebarItems } from '../../lib/sidebar';
-import LangTabs from '../TutorialPage/LangTabs';
-import TutorialSidebar from '../TutorialPage/TutorialSidebar';
-import TutorialFooter from '../TutorialPage/TutorialFooter';
-import AdCard from '../TutorialPage/AdCard';
-import VideoAdCard from '../TutorialPage/VideoAdCard';
-import ExampleSection from './ExampleSection';
-import Pagination from './Pagination';
-import MoreExamples from './MoreExamples';
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { useParams } from "react-router-dom";
+import Navbar from "../../components/Navbar";
+import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
+import { EXAMPLES_SECTIONS, MORE_EXAMPLES } from "../../data/htmlExamples";
+import { buildSidebarItems } from "../../sidebar";
+
+async function fetchTrack(slug) {
+  const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
+  return res.json();
+}
+import LangTabs from "../TutorialPage/LangTabs";
+import TutorialSidebar from "../TutorialPage/TutorialSidebar";
+import TutorialFooter from "../TutorialPage/TutorialFooter";
+import AdCard from "../TutorialPage/AdCard";
+import VideoAdCard from "../TutorialPage/VideoAdCard";
+import ExampleSection from "./ExampleSection";
+import Pagination from "./Pagination";
+import MoreExamples from "./MoreExamples";
 
 function titleCase(slug) {
-  return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function extractCodeBlocks(md) {
-  return [...(md || '').matchAll(/```(?:\w+)?\s*\n([\s\S]*?)\n```/g)]
+  return [...(md || "").matchAll(/```(?:\w+)?\s*\n([\s\S]*?)\n```/g)]
     .map((m) => m[1].trim())
     .filter(Boolean);
 }
 
 export default function ExamplesPage() {
-  const { slug = 'html' } = useParams();
+  const { slug = "html" } = useParams();
   const [name, setName] = useState(titleCase(slug));
   const [dbSections, setDbSections] = useState(null);
   const [lessons, setLessons] = useState([]);
@@ -53,7 +58,7 @@ export default function ExamplesPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn('[ExamplesPage] fallback ke data statis:', err);
+        console.warn("[ExamplesPage] fallback ke data statis:", err);
         setDbSections(null);
       })
       .finally(() => {
@@ -70,9 +75,7 @@ export default function ExamplesPage() {
   const sidebarItems = useMemo(() => {
     if (loading) return [];
     if (!lessons.length) {
-      return slug === 'html'
-        ? SIDEBAR_ITEMS
-        : [{ type: 'group', label: `${name} Tutorial` }];
+      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
     }
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
@@ -87,10 +90,7 @@ export default function ExamplesPage() {
         navClassName="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
         right={
           <div className="hidden md:flex items-center gap-2 bg-slate-100 rounded px-3 py-1.5 w-64">
-            <input
-              placeholder="Search..."
-              className="bg-transparent text-sm outline-none flex-1"
-            />
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none flex-1" />
             <Search size={15} className="text-slate-400" />
           </div>
         }

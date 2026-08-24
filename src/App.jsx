@@ -1,18 +1,18 @@
-import { Routes, Route, useParams, Navigate } from 'react-router-dom';
-import LearnHomePage from './pages/LearnHomePage/index.jsx';
-import TutorialPage from './pages/TutorialPage/index.jsx';
-import LessonPage from './pages/LessonPage/index.jsx';
-import ExamplesPage from './pages/ExamplesPage/index.jsx';
-import ExercisesPage from './pages/ExercisesPage/index.jsx';
-import QuizPage from './pages/QuizPage/index.jsx';
-import ChatWidget from './components/ChatWidget/index.jsx';
-import DashboardPage from './pages/dashboard/DashboardPage';
-import MyProgressPage from './pages/dashboard/MyProgressPage';
-import LeaguePage from './pages/dashboard/LeaguePage';
-import BookmarksPage from './pages/dashboard/BookmarksPage';
-import CertificatesPage from './pages/dashboard/CertificatesPage';
-import ProfilePage from './pages/dashboard/ProfilePage';
-import PlaygroundPage from './pages/PlaygroundPage/index.jsx';
+import { Routes, Route, useParams, Navigate } from "react-router-dom";
+import LearnHomePage from "./pages/LearnHomePage/index.jsx";
+import TutorialPage from "./pages/TutorialPage/index.jsx";
+import LessonPage from "./pages/LessonPage/index.jsx";
+import ExamplesPage from "./pages/ExamplesPage/index.jsx";
+import ExercisesPage from "./pages/ExercisesPage/index.jsx";
+import QuizPage from "./pages/QuizPage/index.jsx";
+import ChatWidget from "./components/ChatWidget/index.jsx";
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import MyProgressPage from "./pages/dashboard/MyProgressPage";
+import LeaguePage from "./pages/dashboard/LeaguePage";
+import BookmarksPage from "./pages/dashboard/BookmarksPage";
+import CertificatesPage from "./pages/dashboard/CertificatesPage";
+import ProfilePage from "./pages/dashboard/ProfilePage";
+import PlaygroundPage from "./pages/PlaygroundPage/index.jsx";
 
 function TutorialRoute() {
   const { slug } = useParams();
@@ -42,7 +42,7 @@ function QuizRoute() {
 // Guard: hanya user yang sudah login bisa akses dashboard.
 function requireAuth() {
   try {
-    return JSON.parse(localStorage.getItem('codelearn_user') || 'null');
+    return JSON.parse(localStorage.getItem("codelearn_user") || "null");
   } catch {
     return null;
   }
@@ -66,12 +66,54 @@ export default function App() {
         <Route path="/learn/:slug/exercises" element={<ExercisesRoute />} />
         <Route path="/learn/:slug/quiz" element={<QuizRoute />} />
         <Route path="/playground" element={<PlaygroundPage />} />
-        <Route path="/dashboard" element={<DashboardRoute><DashboardPage /></DashboardRoute>} />
-        <Route path="/dashboard/progress" element={<DashboardRoute><MyProgressPage /></DashboardRoute>} />
-        <Route path="/dashboard/league" element={<DashboardRoute><LeaguePage /></DashboardRoute>} />
-        <Route path="/dashboard/bookmarks" element={<DashboardRoute><BookmarksPage /></DashboardRoute>} />
-        <Route path="/dashboard/certificates" element={<DashboardRoute><CertificatesPage /></DashboardRoute>} />
-        <Route path="/dashboard/profile" element={<DashboardRoute><ProfilePage /></DashboardRoute>} />
+        <Route
+          path="/dashboard"
+          element={
+            <DashboardRoute>
+              <DashboardPage />
+            </DashboardRoute>
+          }
+        />
+        <Route
+          path="/dashboard/progress"
+          element={
+            <DashboardRoute>
+              <MyProgressPage />
+            </DashboardRoute>
+          }
+        />
+        <Route
+          path="/dashboard/league"
+          element={
+            <DashboardRoute>
+              <LeaguePage />
+            </DashboardRoute>
+          }
+        />
+        <Route
+          path="/dashboard/bookmarks"
+          element={
+            <DashboardRoute>
+              <BookmarksPage />
+            </DashboardRoute>
+          }
+        />
+        <Route
+          path="/dashboard/certificates"
+          element={
+            <DashboardRoute>
+              <CertificatesPage />
+            </DashboardRoute>
+          }
+        />
+        <Route
+          path="/dashboard/profile"
+          element={
+            <DashboardRoute>
+              <ProfilePage />
+            </DashboardRoute>
+          }
+        />
       </Routes>
       <ChatWidget />
     </>

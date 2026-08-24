@@ -198,7 +198,7 @@ async function main() {
   }
   console.log(`  tracks: ${TRACKS.length}`);
 
-  // Lessons are populated by the scraper (scripts/scrape-w3schools.js), which
+  // Lessons are populated by the scraper (scripts/scrape-course.js), which
   // inserts clean slugs (e.g. "elements", not "html-elements"). Seeding them
   // here previously created duplicate chapters in the sidebar.
 

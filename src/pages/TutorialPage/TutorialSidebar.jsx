@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
 
 function LoadingRow() {
   return (
@@ -14,12 +14,10 @@ function SidebarItem({ item, activeLabel }) {
   const active = item.active || item.label === activeLabel;
   const cls = `flex items-center justify-between py-2 pr-4 pl-3 text-sm cursor-pointer border-l-2 ${
     active
-      ? 'border-emerald-500 bg-slate-100 font-bold text-[#1a2233]'
-      : 'border-emerald-200 text-slate-700 hover:bg-slate-50'
+      ? "border-emerald-500 bg-slate-100 font-bold text-[#1a2233]"
+      : "border-emerald-200 text-slate-700 hover:bg-slate-50"
   }`;
-  const chevron = item.hasChildren && (
-    <ChevronDown size={14} className="text-slate-400" />
-  );
+  const chevron = item.hasChildren && <ChevronDown size={14} className="text-slate-400" />;
 
   if (item.link) {
     return (
@@ -40,24 +38,23 @@ function SidebarItem({ item, activeLabel }) {
 
 export default function TutorialSidebar({
   items,
-  title = 'HTML TUTORIAL',
+  title = "HTML TUTORIAL",
   activeLabel,
   loading,
   collapsible,
 }) {
   const groups = useMemo(
-    () => items.filter((i) => i.type === 'group').map((i) => i.label),
+    () => items.filter((i) => i.type === "group").map((i) => i.label),
     [items]
   );
-  const titleMatch = (label) =>
-    title && label && label.toLowerCase() === title.toLowerCase();
+  const titleMatch = (label) => title && label && label.toLowerCase() === title.toLowerCase();
   const [closed, setClosed] = useState(() => new Set());
 
   useEffect(() => {
     if (!collapsible) return;
-    let activeGroup = '';
+    let activeGroup = "";
     for (const item of items) {
-      if (item.type === 'group') activeGroup = item.label;
+      if (item.type === "group") activeGroup = item.label;
       else if (item.active || (activeLabel && item.label === activeLabel)) break;
     }
     setClosed(new Set(groups.filter((g) => g !== activeGroup)));
@@ -71,9 +68,9 @@ export default function TutorialSidebar({
       return next;
     });
 
-  let currentGroup = '';
+  let currentGroup = "";
   const visibleItems = items.filter((item) => {
-    if (item.type === 'group') {
+    if (item.type === "group") {
       if (titleMatch(item.label)) return false;
       currentGroup = item.label;
       return true;
@@ -92,14 +89,14 @@ export default function TutorialSidebar({
         {loading
           ? Array.from({ length: 9 }).map((_, i) => <LoadingRow key={i} />)
           : visibleItems.map((item) =>
-              item.type === 'group' ? (
+              item.type === "group" ? (
                 <button
                   key={`group-${item.label}`}
                   type="button"
                   onClick={() => (collapsible ? toggle(item.label) : null)}
                   aria-expanded={!closed.has(item.label)}
                   className={`w-full flex items-center justify-between px-4 py-2 text-xs font-bold tracking-wide text-slate-500 bg-slate-50 text-left ${
-                    collapsible ? 'cursor-pointer hover:bg-slate-100' : 'cursor-default'
+                    collapsible ? "cursor-pointer hover:bg-slate-100" : "cursor-default"
                   }`}
                 >
                   <span>{item.label}</span>
@@ -107,14 +104,14 @@ export default function TutorialSidebar({
                     <ChevronDown
                       size={14}
                       className={`text-slate-400 transition-transform ${
-                        closed.has(item.label) ? '-rotate-90' : ''
+                        closed.has(item.label) ? "-rotate-90" : ""
                       }`}
                     />
                   )}
                 </button>
               ) : (
                 <SidebarItem
-                  key={`${item.type || 'item'}-${item.label}`}
+                  key={`${item.type || "item"}-${item.label}`}
                   item={item}
                   activeLabel={activeLabel}
                 />

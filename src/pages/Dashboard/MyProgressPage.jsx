@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AccountLayout from "../../components/AccountLayout";
-import { fetchMyProgress } from "../../lib/api";
+async function fetchMyProgress(userId) {
+  const res = await fetch(`/api/dashboard/my-progress?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard/my-progress ${res.status}`);
+  return res.json();
+}
 import { LangLogo } from "../../components/icons";
 
 function SpiderWebIllustration() {
@@ -9,8 +13,17 @@ function SpiderWebIllustration() {
     <svg viewBox="0 0 140 130" className="w-32 h-28 text-slate-300" fill="none">
       <rect x="45" y="10" width="70" height="55" rx="4" stroke="currentColor" strokeWidth="3" />
       <rect x="55" y="70" width="50" height="10" fill="currentColor" opacity="0.3" />
-      <path d="M115 15 L135 5 M115 15 L138 15 M115 15 L132 30" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M115 15 L125 8 M115 15 L128 20 M115 15 L120 28" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <path
+        d="M115 15 L135 5 M115 15 L138 15 M115 15 L132 30"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M115 15 L125 8 M115 15 L128 20 M115 15 L120 28"
+        stroke="currentColor"
+        strokeWidth="1"
+        opacity="0.6"
+      />
       <circle cx="20" cy="95" r="6" fill="#1e293b" />
       <circle cx="14" cy="90" r="2" fill="#1e293b" />
       <circle cx="26" cy="90" r="2" fill="#1e293b" />
@@ -84,9 +97,7 @@ export default function MyProgressPage() {
       (overall?.completedExercises || 0) +
       (overall?.completedQuizzes || 0);
     const all =
-      (overall?.totalLessons || 0) +
-      (overall?.totalExercises || 0) +
-      (overall?.totalQuizzes || 0);
+      (overall?.totalLessons || 0) + (overall?.totalExercises || 0) + (overall?.totalQuizzes || 0);
     return all ? Math.round((total / all) * 100) : 0;
   })();
 
@@ -102,9 +113,18 @@ export default function MyProgressPage() {
               </p>
             </div>
             <div className="flex items-center gap-5 text-[14px] text-slate-600">
-              <span><b className="text-slate-800">{overall?.completedLessons || 0}</b>/{overall?.totalLessons || 0} Lessons</span>
-              <span><b className="text-slate-800">{overall?.completedExercises || 0}</b>/{overall?.totalExercises || 0} Exercises</span>
-              <span><b className="text-slate-800">{overall?.completedQuizzes || 0}</b>/{overall?.totalQuizzes || 0} Quizzes</span>
+              <span>
+                <b className="text-slate-800">{overall?.completedLessons || 0}</b>/
+                {overall?.totalLessons || 0} Lessons
+              </span>
+              <span>
+                <b className="text-slate-800">{overall?.completedExercises || 0}</b>/
+                {overall?.totalExercises || 0} Exercises
+              </span>
+              <span>
+                <b className="text-slate-800">{overall?.completedQuizzes || 0}</b>/
+                {overall?.totalQuizzes || 0} Quizzes
+              </span>
             </div>
           </div>
           <div className="mt-4">
@@ -130,9 +150,15 @@ export default function MyProgressPage() {
               </div>
               <ProgressBar percent={t.percent} />
               <div className="grid grid-cols-3 gap-2 mt-3 text-[12px] text-slate-500">
-                <span>{t.completedLessons}/{t.totalLessons} Lessons</span>
-                <span>{t.completedExercises}/{t.totalExercises} Exercises</span>
-                <span>{t.completedQuizzes}/{t.totalQuizzes} Quizzes</span>
+                <span>
+                  {t.completedLessons}/{t.totalLessons} Lessons
+                </span>
+                <span>
+                  {t.completedExercises}/{t.totalExercises} Exercises
+                </span>
+                <span>
+                  {t.completedQuizzes}/{t.totalQuizzes} Quizzes
+                </span>
               </div>
             </div>
           ))}

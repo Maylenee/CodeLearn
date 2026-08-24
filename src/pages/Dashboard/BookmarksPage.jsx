@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AccountLayout from "../../components/AccountLayout";
-import { fetchBookmarks } from "../../lib/api";
+async function fetchBookmarks(userId) {
+  const res = await fetch(`/api/dashboard/bookmarks?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard/bookmarks ${res.status}`);
+  return res.json();
+}
 import { LangLogo } from "../../components/icons";
 
 function BookmarkOutlineIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="w-14 h-14 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <svg
+      viewBox="0 0 24 24"
+      className="w-14 h-14 text-slate-300"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+    >
       <path d="M6 3h12v18l-6-4-6 4V3z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -71,12 +81,8 @@ export default function BookmarksPage() {
               <div key={b.id} className="flex items-center gap-4 px-4 py-3">
                 <LangLogo name={b.trackName || "Code"} className="w-10 h-10 shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] text-slate-400">
-                    {b.trackName || "Resource"}
-                  </p>
-                  <p className="text-[15px] font-semibold text-slate-900 truncate">
-                    {b.title}
-                  </p>
+                  <p className="text-[12px] text-slate-400">{b.trackName || "Resource"}</p>
+                  <p className="text-[15px] font-semibold text-slate-900 truncate">{b.title}</p>
                 </div>
                 {b.trackSlug && (
                   <Link

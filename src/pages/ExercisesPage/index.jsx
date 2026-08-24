@@ -1,25 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import { useParams, Link } from 'react-router-dom';
-import Navbar from '../../components/Navbar';
-import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from '../../data/htmlTutorial';
-import { EXERCISES } from '../../data/htmlExercises';
-import { fetchTrack } from '../../lib/api';
-import { buildSidebarItems } from '../../lib/sidebar';
-import LangTabs from '../TutorialPage/LangTabs';
-import TutorialFooter from '../TutorialPage/TutorialFooter';
-import TutorialSidebar from '../TutorialPage/TutorialSidebar';
-import AdCard from '../TutorialPage/AdCard';
-import VideoAdCard from '../TutorialPage/VideoAdCard';
-import ExerciseRow from './ExerciseRow';
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { useParams, Link } from "react-router-dom";
+import Navbar from "../../components/Navbar";
+import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
+import { EXERCISES } from "../../data/htmlExercises";
+import { buildSidebarItems } from "../../sidebar";
+
+async function fetchTrack(slug) {
+  const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
+  return res.json();
+}
+import LangTabs from "../TutorialPage/LangTabs";
+import TutorialFooter from "../TutorialPage/TutorialFooter";
+import LearningProgress from "../../components/LearningProgress";
+import TutorialSidebar from "../TutorialPage/TutorialSidebar";
+import AdCard from "../TutorialPage/AdCard";
+import VideoAdCard from "../TutorialPage/VideoAdCard";
+import ExerciseRow from "./ExerciseRow";
 
 function titleCase(slug) {
-  return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export default function ExercisesPage() {
-  const { slug = 'html' } = useParams();
-  const [query, setQuery] = useState('');
+  const { slug = "html" } = useParams();
+  const [query, setQuery] = useState("");
   const [name, setName] = useState(titleCase(slug));
   const [lessons, setLessons] = useState([]);
   const [exercises, setExercises] = useState([]);
@@ -43,7 +49,7 @@ export default function ExercisesPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn('[ExercisesPage] fallback ke data statis:', err);
+        console.warn("[ExercisesPage] fallback ke data statis:", err);
         setLessons([]);
         setGroups(null);
       })
@@ -60,9 +66,7 @@ export default function ExercisesPage() {
   const sidebarItems = useMemo(() => {
     if (loading) return [];
     if (!lessons.length) {
-      return slug === 'html'
-        ? SIDEBAR_ITEMS
-        : [{ type: 'group', label: `${name} Tutorial` }];
+      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
     }
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
@@ -77,10 +81,7 @@ export default function ExercisesPage() {
         navClassName="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
         right={
           <div className="hidden md:flex items-center gap-2 bg-slate-100 rounded px-3 py-1.5 w-64">
-            <input
-              placeholder="Search..."
-              className="bg-transparent text-sm outline-none flex-1"
-            />
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none flex-1" />
             <Search size={15} className="text-slate-400" />
           </div>
         }
@@ -119,7 +120,6 @@ export default function ExercisesPage() {
               OPEN ›
             </button>
           </div>
-
 
           <div className="flex items-center justify-between mb-6">
             <button
@@ -175,12 +175,12 @@ export default function ExercisesPage() {
           </h2>
           <p className="text-[14px] text-slate-700 mb-2">
             If you haven't already, <span className="text-green-600">sign up</span> to become a
-            W3Schooler, and get points for every exercise you complete.
+            CodeLearner, and get points for every exercise you complete.
           </p>
           <p className="text-[14px] text-slate-700 mb-6">
-            As a logged-in W3Schools user you will have access to many features like{' '}
-            <span className="text-green-600">your own web page</span>,{' '}
-            <span className="text-green-600">track your learning progress</span>,{' '}
+            As a logged-in CodeLearn user you will have access to many features like{" "}
+            <span className="text-green-600">your own web page</span>,{" "}
+            <span className="text-green-600">track your learning progress</span>,{" "}
             <span className="text-green-600">receive personal guided paths</span>, and more.
           </p>
 
@@ -195,19 +195,21 @@ export default function ExercisesPage() {
             The answer can be found in the corresponding tutorial chapter.
           </p>
           <p className="text-[14px] text-slate-700 mb-8">
-            If you're stuck, or answer wrong, you can try again or hit the "Show Answer" button
-            to see the correct answer.
+            If you're stuck, or answer wrong, you can try again or hit the "Show Answer" button to
+            see the correct answer.
           </p>
 
           <div className="border border-slate-200 rounded-md p-6 mb-8">
             <div className="flex flex-col sm:flex-row gap-6 items-center">
               <div className="flex-1">
-                <p className="text-green-600 text-[12px] font-bold mb-1">{name.toUpperCase()} CERTIFICATION</p>
+                <p className="text-green-600 text-[12px] font-bold mb-1">
+                  {name.toUpperCase()} CERTIFICATION
+                </p>
                 <h3 className="text-[22px] font-bold text-slate-900 mb-2">
                   Get Certified in {name}
                 </h3>
                 <p className="text-[14px] text-slate-600 mb-4">
-                  Complete the W3Schools {name} course, strengthen your knowledge, and earn a
+                  Complete the CodeLearn {name} course, strengthen your knowledge, and earn a
                   certificate you can add to your CV, portfolio, and LinkedIn profile.
                 </p>
                 <button
@@ -234,9 +236,7 @@ export default function ExercisesPage() {
             >
               ‹ Previous
             </button>
-            <span className="border border-slate-300 rounded-sm px-4 py-2 text-[13px] text-slate-500">
-              Sign in to track progress
-            </span>
+            <LearningProgress showBar={false} />
             <button
               type="button"
               className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white rounded-sm px-5 py-2 text-[14px] font-semibold"

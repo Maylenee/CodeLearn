@@ -1,19 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import { useParams, Link } from 'react-router-dom';
-import Navbar from '../../components/Navbar';
-import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from '../../data/htmlTutorial';
-import { fetchTrack } from '../../lib/api';
-import { buildSidebarItems } from '../../lib/sidebar';
-import LangTabs from '../TutorialPage/LangTabs';
-import TutorialFooter from '../TutorialPage/TutorialFooter';
-import TutorialSidebar from '../TutorialPage/TutorialSidebar';
-import AdCard from '../TutorialPage/AdCard';
-import VideoAdCard from '../TutorialPage/VideoAdCard';
-import NextPrevBar from './NextPrevBar';
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { useParams, Link } from "react-router-dom";
+import Navbar from "../../components/Navbar";
+import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
+import { buildSidebarItems } from "../../sidebar";
+
+async function fetchTrack(slug) {
+  const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
+  return res.json();
+}
+import LangTabs from "../TutorialPage/LangTabs";
+import TutorialFooter from "../TutorialPage/TutorialFooter";
+import LearningProgress from "../../components/LearningProgress";
+import TutorialSidebar from "../TutorialPage/TutorialSidebar";
+import AdCard from "../TutorialPage/AdCard";
+import VideoAdCard from "../TutorialPage/VideoAdCard";
+import NextPrevBar from "./NextPrevBar";
 
 function titleCase(slug) {
-  return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function QuestionItem({ q, index, answer, onAnswer }) {
@@ -24,11 +30,11 @@ function QuestionItem({ q, index, answer, onAnswer }) {
       </p>
       <div className="flex flex-col gap-2">
         {q.options.map((opt, i) => {
-          let cls = 'border-slate-300 hover:bg-slate-50';
+          let cls = "border-slate-300 hover:bg-slate-50";
           if (answer !== undefined) {
-            if (i === q.answer_index) cls = 'border-green-500 bg-green-50 text-green-900';
-            else if (i === answer) cls = 'border-red-400 bg-red-50 text-red-800';
-            else cls = 'border-slate-200 text-slate-400';
+            if (i === q.answer_index) cls = "border-green-500 bg-green-50 text-green-900";
+            else if (i === answer) cls = "border-red-400 bg-red-50 text-red-800";
+            else cls = "border-slate-200 text-slate-400";
           }
           return (
             <button
@@ -50,7 +56,7 @@ function QuestionItem({ q, index, answer, onAnswer }) {
 }
 
 export default function QuizPage() {
-  const { slug = 'html' } = useParams();
+  const { slug = "html" } = useParams();
   const [name, setName] = useState(titleCase(slug));
   const [lessons, setLessons] = useState([]);
   const [exercises, setExercises] = useState([]);
@@ -76,7 +82,7 @@ export default function QuizPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn('[QuizPage] fallback ke data statis:', err);
+        console.warn("[QuizPage] fallback ke data statis:", err);
         setLessons([]);
         setQuizzes([]);
       })
@@ -90,17 +96,12 @@ export default function QuizPage() {
 
   const count = quizzes.length;
   const answered = Object.keys(answers).length;
-  const score = quizzes.reduce(
-    (s, q) => s + (answers[q.id] === q.answer_index ? 1 : 0),
-    0
-  );
+  const score = quizzes.reduce((s, q) => s + (answers[q.id] === q.answer_index ? 1 : 0), 0);
   const finished = started && answered > 0 && answered === count;
   const sidebarItems = useMemo(() => {
     if (loading) return [];
     if (!lessons.length) {
-      return slug === 'html'
-        ? SIDEBAR_ITEMS
-        : [{ type: 'group', label: `${name} Tutorial` }];
+      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
     }
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
@@ -115,10 +116,7 @@ export default function QuizPage() {
         navClassName="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
         right={
           <div className="hidden md:flex items-center gap-2 bg-slate-100 rounded px-3 py-1.5 w-64">
-            <input
-              placeholder="Search..."
-              className="bg-transparent text-sm outline-none flex-1"
-            />
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none flex-1" />
             <Search size={15} className="text-slate-400" />
           </div>
         }
@@ -140,7 +138,6 @@ export default function QuizPage() {
         </aside>
 
         <main className="flex-1 min-w-0 lg:order-2">
-
           <div className="mb-6">
             <NextPrevBar />
           </div>
@@ -151,17 +148,17 @@ export default function QuizPage() {
 
           <h2 className="text-[24px] font-bold text-slate-900 mb-2">The Test</h2>
           <p className="text-[15px] text-slate-700 mb-2">
-            The test contains {count || '40'} questions and there is no time limit.
+            The test contains {count || "40"} questions and there is no time limit.
           </p>
           <p className="text-[15px] text-slate-700 mb-6">
-            The test is not official, it's just a nice way to see how much you know, or don't
-            know, about {name}.
+            The test is not official, it's just a nice way to see how much you know, or don't know,
+            about {name}.
           </p>
 
           <h2 className="text-[24px] font-bold text-slate-900 mb-2">Count Your Score</h2>
           <p className="text-[15px] text-slate-700 mb-6">
-            You will get 1 point for each correct answer. At the end of the Quiz, your total
-            score will be displayed. Maximum score is {count || '40'} points.
+            You will get 1 point for each correct answer. At the end of the Quiz, your total score
+            will be displayed. Maximum score is {count || "40"} points.
           </p>
 
           {!count && (
@@ -173,9 +170,7 @@ export default function QuizPage() {
           {count > 0 && !started && (
             <div className="bg-slate-100 rounded-md p-6 mb-6">
               <h3 className="text-[22px] font-bold text-slate-900 mb-1">Start the Quiz</h3>
-              <p className="text-[15px] text-slate-700 mb-4">
-                {count} questions. Good luck!
-              </p>
+              <p className="text-[15px] text-slate-700 mb-4">{count} questions. Good luck!</p>
               <button
                 type="button"
                 onClick={() => setStarted(true)}
@@ -212,10 +207,10 @@ export default function QuizPage() {
                   </p>
                   <p className="text-[13px] text-green-700 mt-1">
                     {score === count
-                      ? 'Perfect score — Quiz Master!'
+                      ? "Perfect score — Quiz Master!"
                       : score >= count * 0.7
-                        ? 'Great job, keep it up!'
-                        : 'Review the material and try again.'}
+                        ? "Great job, keep it up!"
+                        : "Review the material and try again."}
                   </p>
                 </div>
               )}
@@ -223,19 +218,21 @@ export default function QuizPage() {
           )}
 
           <div className="bg-yellow-100 rounded-md px-5 py-4 text-[14px] text-slate-800 mb-8">
-            If you don't know {name}, we suggest that you read our{' '}
+            If you don't know {name}, we suggest that you read our{" "}
             <span className="underline">{name} Tutorial</span> from scratch.
           </div>
 
           <div className="border border-slate-200 rounded-md p-6 mb-8">
             <div className="flex flex-col sm:flex-row gap-6 items-center">
               <div className="flex-1">
-                <p className="text-green-600 text-[12px] font-bold mb-1">{name.toUpperCase()} CERTIFICATION</p>
+                <p className="text-green-600 text-[12px] font-bold mb-1">
+                  {name.toUpperCase()} CERTIFICATION
+                </p>
                 <h3 className="text-[22px] font-bold text-slate-900 mb-2">
                   Get Certified in {name}
                 </h3>
                 <p className="text-[14px] text-slate-600 mb-4">
-                  Complete the W3Schools {name} course, strengthen your knowledge, and earn a
+                  Complete the CodeLearn {name} course, strengthen your knowledge, and earn a
                   certificate you can add to your CV, portfolio, and LinkedIn profile.
                 </p>
                 <button
@@ -265,9 +262,7 @@ export default function QuizPage() {
             >
               ‹ Previous
             </button>
-            <span className="border border-slate-300 rounded-sm px-4 py-2 text-[13px] text-slate-500">
-              Sign in to track progress
-            </span>
+            <LearningProgress showBar={false} />
             <button
               type="button"
               className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white rounded-sm px-5 py-2 text-[14px] font-semibold"

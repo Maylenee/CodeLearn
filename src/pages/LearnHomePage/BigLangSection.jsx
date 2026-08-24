@@ -1,9 +1,9 @@
-import { useNavigate } from 'react-router-dom';
-import PillButton from '../../components/PillButton';
-import CodePanel from '../../components/CodePanel';
+import { useNavigate } from "react-router-dom";
+import PillButton from "../../components/PillButton";
+import CodePanel from "../../components/CodePanel";
 
 export default function BigLangSection({ card, nextBg }) {
-  const textColor = card.dark ? 'text-white' : card.text || 'text-white';
+  const textColor = card.dark ? "text-white" : card.text || "text-white";
   const isLink = Boolean(card.link);
   const navigate = useNavigate();
   const goLearn = () => {
@@ -11,7 +11,7 @@ export default function BigLangSection({ card, nextBg }) {
   };
   return (
     <section
-      className={`${card.bg} ${textColor} ${isLink ? 'cursor-pointer' : ''}`}
+      className={`${card.bg} ${textColor} ${isLink ? "cursor-pointer" : ""}`}
       onClick={goLearn}
     >
       <div className="px-6 py-16 flex items-center justify-center">
@@ -20,11 +20,8 @@ export default function BigLangSection({ card, nextBg }) {
             <h2 className="text-6xl font-black tracking-tight">{card.name}</h2>
             <p className="mt-3 text-lg opacity-90 max-w-xs mx-auto md:mx-0">{card.tag}</p>
             <div className="mt-6 flex justify-center md:justify-start gap-3">
-              <PillButton to={card.link}>Learn {card.name.split(' ')[0]}</PillButton>
-              <PillButton
-                variant="outline"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <PillButton to={card.link}>Learn {card.name.split(" ")[0]}</PillButton>
+              <PillButton variant="outline" onClick={(e) => e.stopPropagation()}>
                 {card.name} Reference
               </PillButton>
             </div>
@@ -34,7 +31,7 @@ export default function BigLangSection({ card, nextBg }) {
           </div>
           <div className="flex justify-center shrink-0">
             <div className="w-80 sm:w-96">
-              <CodePanel dark={card.dark || card.bg.includes('1a2233')} lines={card.example} />
+              <CodePanel dark={card.dark || card.bg.includes("1a2233")} lines={card.example} />
             </div>
           </div>
         </div>

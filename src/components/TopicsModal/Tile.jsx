@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
 
 export default function Tile({ name, desc, svg, active, href, onClose }) {
   const content = (
@@ -12,7 +12,7 @@ export default function Tile({ name, desc, svg, active, href, onClose }) {
   );
 
   const cls = `border rounded-lg p-4 flex flex-col items-center text-center cursor-pointer transition-colors ${
-    active ? 'border-green-500 bg-green-50' : 'border-slate-200 hover:border-slate-300'
+    active ? "border-green-500 bg-green-50" : "border-slate-200 hover:border-slate-300"
   }`;
 
   if (href) {

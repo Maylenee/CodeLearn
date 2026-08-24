@@ -1,11 +1,11 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from "react-router-dom";
 
 const SLUG_MAP = {
-  HTML: 'html',
-  CSS: 'css',
-  JAVASCRIPT: 'javascript',
-  SQL: 'sql',
-  PYTHON: 'python',
+  HTML: "html",
+  CSS: "css",
+  JAVASCRIPT: "javascript",
+  SQL: "sql",
+  PYTHON: "python",
 };
 
 function tabSlug(label) {
@@ -13,12 +13,12 @@ function tabSlug(label) {
   if (SLUG_MAP[key]) return SLUG_MAP[key];
   return label
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 export default function LangTabs({ tabs }) {
-  const { slug = 'html' } = useParams();
+  const { slug = "html" } = useParams();
   const navigate = useNavigate();
 
   return (
@@ -31,9 +31,7 @@ export default function LangTabs({ tabs }) {
               key={t}
               type="button"
               onClick={() => navigate(`/learn/${tabSlug(t)}`)}
-              className={`px-4 py-2.5 ${
-                active ? 'bg-[#0f1420] text-white' : 'hover:bg-white/5'
-              }`}
+              className={`px-4 py-2.5 ${active ? "bg-[#0f1420] text-white" : "hover:bg-white/5"}`}
             >
               {t}
             </button>

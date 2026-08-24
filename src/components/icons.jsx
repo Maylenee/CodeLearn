@@ -47,7 +47,13 @@ import {
 
 export function DashboardIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <rect x="3" y="3" width="7" height="9" rx="1" />
       <rect x="14" y="3" width="7" height="5" rx="1" />
       <rect x="14" y="12" width="7" height="9" rx="1" />
@@ -58,7 +64,13 @@ export function DashboardIcon({ className }) {
 
 export function ProgressIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <path d="M3 17l5-5 4 4 8-8" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M14 8h6v6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -67,16 +79,36 @@ export function ProgressIcon({ className }) {
 
 export function LeagueIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4z" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M7 6H4a1 1 0 00-1 1c0 3 2 4 4 4M17 6h3a1 1 0 011 1c0 3-2 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <path
+        d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 6H4a1 1 0 00-1 1c0 3 2 4 4 4M17 6h3a1 1 0 011 1c0 3-2 4-4 4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
 export function BookmarkIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <path d="M6 3h12v18l-6-4-6 4V3z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -84,7 +116,13 @@ export function BookmarkIcon({ className }) {
 
 export function CertificateIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <rect x="3" y="4" width="18" height="12" rx="2" />
       <path d="M9 20l3-2 3 2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -93,7 +131,13 @@ export function CertificateIcon({ className }) {
 
 export function ProfileIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <circle cx="12" cy="8" r="4" />
       <path d="M4 20a8 8 0 0116 0" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -157,8 +201,10 @@ function isLightColor(hex) {
 }
 
 export function LangIcon({ name, className }) {
-  const meta =
-    LANG_META[name] || { abbr: (name || "?").slice(0, 2).toUpperCase(), color: "#64748b" };
+  const meta = LANG_META[name] || {
+    abbr: (name || "?").slice(0, 2).toUpperCase(),
+    color: "#64748b",
+  };
   const text = isLightColor(meta.color) ? "#1f2937" : "#ffffff";
   const fontSize = meta.abbr.length >= 4 ? 7 : meta.abbr.length === 3 ? 9 : 11;
   return (

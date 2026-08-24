@@ -29,7 +29,13 @@ import {
 
 function LogoutIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -38,7 +44,13 @@ function LogoutIcon({ className }) {
 function ChevronRightIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-      <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M9 6l6 6-6 6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -103,7 +115,9 @@ export default function AccountDropdownModal({
               key={label}
               onClick={() => onNavigate(label)}
               className={`w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-left transition-colors ${
-                isActive ? "bg-slate-50 font-semibold text-slate-900" : "text-slate-700 hover:bg-slate-50"
+                isActive
+                  ? "bg-slate-50 font-semibold text-slate-900"
+                  : "text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Icon className="w-4 h-4 text-slate-500" />

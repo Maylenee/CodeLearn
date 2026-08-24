@@ -1,26 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { MessageCircle, X, Send } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { MessageCircle, X, Send } from "lucide-react";
 
-const CID_KEY = 'codelearn_chat_conversation';
-const HISTORY_KEY = 'codelearn_chat_history';
+const CID_KEY = "codelearn_chat_conversation";
+const HISTORY_KEY = "codelearn_chat_history";
 
 const SUGGESTIONS = [
-  'Jelaskan perbedaan div dan span',
-  'Buat contoh form HTML sederhana',
-  'Apa itu CSS Flexbox?',
-  'Kenapa kode JavaScript saya tidak jalan?',
+  "Jelaskan perbedaan div dan span",
+  "Buat contoh form HTML sederhana",
+  "Apa itu CSS Flexbox?",
+  "Kenapa kode JavaScript saya tidak jalan?",
 ];
 
 function nowTime() {
-  return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
 
 function generateConversationId() {
   const rand =
-    typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID().replace(/-/g, '')
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID().replace(/-/g, "")
       : Math.random().toString(36).slice(2) + Date.now().toString(36);
   return `conv_${rand.slice(0, 30)}`;
 }
@@ -48,9 +48,9 @@ function saveHistory(messages) {
 }
 
 function getPageContext() {
-  const main = document.querySelector('main');
+  const main = document.querySelector("main");
   const node = main || document.body;
-  const content = (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
+  const content = (node.innerText || node.textContent || "").replace(/\s+/g, " ").trim();
   return {
     title: document.title,
     url: window.location.href,
@@ -60,7 +60,7 @@ function getPageContext() {
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [messages, setMessages] = useState(loadHistory);
   const [sending, setSending] = useState(false);
   const [streamingReply, setStreamingReply] = useState(null);
@@ -81,7 +81,7 @@ export default function ChatWidget() {
     if (count >= full.length) {
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: full, time: streamingReply.time },
+        { role: "assistant", content: full, time: streamingReply.time },
       ]);
       setStreamingReply(null);
       return;
@@ -89,9 +89,7 @@ export default function ChatWidget() {
     const step = Math.max(1, Math.round(full.length / 260));
     const t = setTimeout(
       () =>
-        setStreamingReply((p) =>
-          p ? { ...p, count: Math.min(full.length, p.count + step) } : p
-        ),
+        setStreamingReply((p) => (p ? { ...p, count: Math.min(full.length, p.count + step) } : p)),
       9
     );
     return () => clearTimeout(t);
@@ -100,38 +98,32 @@ export default function ChatWidget() {
   const send = async (text) => {
     const message = (text ?? input).trim();
     if (!message || sending || streamingReply) return;
-    setInput('');
+    setInput("");
 
-    setMessages((prev) => [
-      ...prev,
-      { role: 'user', content: message, time: nowTime() },
-    ]);
+    setMessages((prev) => [...prev, { role: "user", content: message, time: nowTime() }]);
     setSending(true);
 
     try {
-      const res = await fetch('/chat', {
-        method: 'POST',
+      const res = await fetch("/chat", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Makers-Conversation-Id': loadConversationId(),
+          "Content-Type": "application/json",
+          "Makers-Conversation-Id": loadConversationId(),
         },
         body: JSON.stringify({ message, pageContext: getPageContext() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-      const reply = data.reply || '...';
+      const reply = data.reply || "...";
       setSending(false);
-      setTimeout(
-        () => setStreamingReply({ count: 0, full: reply, time: nowTime() }),
-        350
-      );
+      setTimeout(() => setStreamingReply({ count: 0, full: reply, time: nowTime() }), 350);
     } catch (err) {
       setSending(false);
       setMessages((prev) => [
         ...prev,
         {
-          role: 'assistant',
+          role: "assistant",
           content: `Terjadi kesalahan: ${err.message}`,
           time: nowTime(),
         },
@@ -151,9 +143,7 @@ export default function ChatWidget() {
               </div>
               <div>
                 <p className="text-sm font-bold leading-tight">Q — Asisten Belajar</p>
-                <p className="text-[11px] text-emerald-100 leading-tight">
-                  CodeLearn · Online
-                </p>
+                <p className="text-[11px] text-emerald-100 leading-tight">CodeLearn · Online</p>
               </div>
             </div>
             <button
@@ -170,8 +160,12 @@ export default function ChatWidget() {
           <div ref={messagesRef} className="flex-1 overflow-y-auto px-4 py-4 bg-slate-50 space-y-3">
             {messages.length === 0 && !sending ? (
               <div className="text-center text-slate-400 text-sm py-6">
-                <p className="font-semibold text-slate-500">Halo, selamat datang di CodeLearn. 👋</p>
-                <p className="mt-1 px-6">Tanya apa saja seputar HTML, CSS, JavaScript, atau topik coding lainnya.</p>
+                <p className="font-semibold text-slate-500">
+                  Halo, selamat datang di CodeLearn. 👋
+                </p>
+                <p className="mt-1 px-6">
+                  Tanya apa saja seputar HTML, CSS, JavaScript, atau topik coding lainnya.
+                </p>
                 <div className="flex flex-col gap-2 items-stretch mt-5">
                   {SUGGESTIONS.map((s) => (
                     <button
@@ -190,24 +184,22 @@ export default function ChatWidget() {
                 <div
                   key={i}
                   className={`max-w-[85%] px-3 py-2 text-sm rounded-2xl ${
-                    m.role === 'user'
-                      ? 'bg-emerald-500 text-white self-end ml-auto rounded-br-sm'
-                      : 'bg-white border border-slate-200 text-slate-800 self-start rounded-bl-sm'
+                    m.role === "user"
+                      ? "bg-emerald-500 text-white self-end ml-auto rounded-br-sm"
+                      : "bg-white border border-slate-200 text-slate-800 self-start rounded-bl-sm"
                   }`}
                 >
-                  {m.role === 'user' ? (
+                  {m.role === "user" ? (
                     <span className="whitespace-pre-wrap">{m.content}</span>
                   ) : (
                     <div className="chat-md">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {m.content}
-                      </ReactMarkdown>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
                     </div>
                   )}
                   {m.time && (
                     <p
                       className={`text-[10px] mt-1 ${
-                        m.role === 'user' ? 'text-emerald-100' : 'text-slate-400'
+                        m.role === "user" ? "text-emerald-100" : "text-slate-400"
                       }`}
                     >
                       {m.time}
@@ -220,7 +212,7 @@ export default function ChatWidget() {
               <div className="max-w-[85%] px-3 py-2 text-sm rounded-2xl bg-white border border-slate-200 text-slate-800 self-start rounded-bl-sm">
                 <div className="chat-md">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {streamingReply.full.slice(0, streamingReply.count) || '…'}
+                    {streamingReply.full.slice(0, streamingReply.count) || "…"}
                   </ReactMarkdown>
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">{streamingReply.time}</p>
@@ -230,8 +222,8 @@ export default function ChatWidget() {
               <div className="flex items-center gap-2 text-slate-400 text-sm px-1">
                 <span className="flex items-center gap-1">
                   <span className="chat-dot" />
-                  <span className="chat-dot" style={{ animationDelay: '150ms' }} />
-                  <span className="chat-dot" style={{ animationDelay: '300ms' }} />
+                  <span className="chat-dot" style={{ animationDelay: "150ms" }} />
+                  <span className="chat-dot" style={{ animationDelay: "300ms" }} />
                 </span>
                 Q sedang mengetik
               </div>
@@ -244,7 +236,7 @@ export default function ChatWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') send();
+                if (e.key === "Enter") send();
               }}
               placeholder="Tulis pertanyaan..."
               className="flex-1 text-sm border border-slate-300 rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-emerald-500"

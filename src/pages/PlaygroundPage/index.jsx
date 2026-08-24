@@ -1,5 +1,5 @@
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import Playground from '../../components/Playground';
+import { useSearchParams, useNavigate } from "react-router-dom";
+import Playground, { buildDoc } from "../../components/Playground";
 
 export default function PlaygroundPage() {
   const [params] = useSearchParams();
@@ -7,32 +7,48 @@ export default function PlaygroundPage() {
 
   // Payload disimpan di sessionStorage agar tetap ada walau eo:dev melakukan
   // full reload saat pindah route (history state hilang pada full reload).
-  const id = params.get('p');
-  const from = params.get('from');
+  const id = params.get("p");
+  const from = params.get("from");
   let payload = {};
   try {
-    payload = id ? JSON.parse(sessionStorage.getItem(id) || '{}') : {};
+    payload = id ? JSON.parse(sessionStorage.getItem(id) || "{}") : {};
   } catch {
     payload = {};
   }
 
-  const code = payload.code || '';
-  const lang = payload.lang || 'html';
+  const code = payload.code || "";
+  const lang = (payload.lang || "html").toLowerCase();
 
-  let initialHtml = '';
-  let initialCss = '';
-  let initialJs = '';
-  if (lang === 'css') initialCss = code;
-  else if (lang === 'js' || lang === 'javascript') initialJs = code;
-  else initialHtml = code; // html / tidak dikenal -> panel HTML
+  // Deteksi apakah kode sudah berisi markup HTML (mis. contoh CSS/JS yang
+  // disertai elemen pendamping). Kalau iya, selalu render sebagai HTML utuh
+  // supaya tidak dibungkus dua kali (nested <style>/<script> yang rusak).
+  const looksHtml = /<!DOCTYPE|<html|<head|<body|<style|<script/i.test(code);
+
+  let initialLanguage = lang;
+  let initialCode = code;
+  if (!looksHtml && lang === "css") {
+    // CSS mentah -> kirim apa adanya, backend yang membungkus jadi dokumen.
+    initialLanguage = "css";
+    initialCode = code;
+  } else if (!looksHtml && (lang === "js" || lang === "javascript")) {
+    // JS mentah -> kirim apa adanya, backend menjalankannya di browser.
+    initialLanguage = "js";
+    initialCode = code;
+  } else {
+    // HTML atau campuran (html+css+js) -> gabungkan jadi satu dokumen utuh.
+    const html = lang === "html" ? code : "";
+    const css = lang === "css" ? code : "";
+    const js = lang === "js" || lang === "javascript" ? code : "";
+    initialLanguage = "html";
+    initialCode = buildDoc({ html, css, js });
+  }
 
   return (
     <Playground
-      initialHtml={initialHtml}
-      initialCss={initialCss}
-      initialJs={initialJs}
+      initialCode={initialCode}
+      initialLanguage={lang}
       title={payload.title}
-      onBack={() => navigate(from || '/')}
+      onBack={() => navigate(from || "/")}
     />
   );
 }

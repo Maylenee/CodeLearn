@@ -1,20 +1,54 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { Bookmark } from 'lucide-react';
-import Navbar from '../../components/Navbar';
-import { TOP_NAV, LANG_TABS } from '../../data/htmlTutorial';
-import { fetchTrack, fetchBookmarks, addBookmark, removeBookmark, recordProgress } from '../../lib/api';
-import { buildSidebarItems } from '../../lib/sidebar';
-import LangTabs from '../TutorialPage/LangTabs';
-import TutorialSidebar from '../TutorialPage/TutorialSidebar';
-import AdCard from '../TutorialPage/AdCard';
-import VideoAdCard from '../TutorialPage/VideoAdCard';
-import TutorialFooter from '../TutorialPage/TutorialFooter';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Bookmark } from "lucide-react";
+import Navbar from "../../components/Navbar";
+import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
+import { buildSidebarItems } from "../../sidebar";
+
+async function postJson(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+  return data;
+}
+
+async function fetchTrack(slug) {
+  const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
+  return res.json();
+}
+
+async function fetchBookmarks(userId) {
+  const res = await fetch(`/api/dashboard/bookmarks?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard/bookmarks ${res.status}`);
+  return res.json();
+}
+
+async function addBookmark(payload) {
+  return postJson("/api/dashboard/bookmarks", payload);
+}
+
+async function removeBookmark({ userId, lessonId, trackId }) {
+  const q = new URLSearchParams();
+  q.set("userId", userId);
+  if (lessonId) q.set("lessonId", lessonId);
+  if (trackId) q.set("trackId", trackId);
+  const res = await fetch(`/api/dashboard/bookmarks?${q.toString()}`, { method: "DELETE" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Gagal menghapus bookmark.");
+  return data;
+}
+import LangTabs from "../TutorialPage/LangTabs";
+import TutorialSidebar from "../TutorialPage/TutorialSidebar";
+import AdCard from "../TutorialPage/AdCard";
+import VideoAdCard from "../TutorialPage/VideoAdCard";
+import TutorialFooter from "../TutorialPage/TutorialFooter";
+import LearningProgress from "../../components/LearningProgress";
 
 function titleCase(slug) {
-  return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 /**
@@ -37,23 +71,33 @@ function titleCase(slug) {
  */
 function normalizeFlattenedMarkdown(raw) {
   if (!raw) return raw;
-  if (raw.includes('\n\n')) return raw;
+  if (raw.includes("\n\n")) return raw;
 
-  let text = raw.trim()
+  let text = raw.trim();
 
   // 1) Protect fenced code examples before anything else touches them,
   // preserving each block's language so CSS/JS examples don't get relabelled
   // as HTML on restore.
   const codeBlocks = [];
   text = text.replace(/```(\w+)?\s*\n?([\s\S]*?)```/g, (_, lang, code) => {
-    codeBlocks.push({ lang: (lang || 'html').toLowerCase(), code: code.trim() });
+    codeBlocks.push({ lang: (lang || "html").toLowerCase(), code: code.trim() });
     return `\uE000CODEBLOCK${codeBlocks.length - 1}\uE000`;
   });
 
   // 2) Headings: guess where each title ends instead of letting it run into
   // the paragraph glued right after it.
   const HEADING_STOPWORDS = new Set([
-    'the', 'a', 'an', 'this', 'these', 'some', 'have', 'since', 'all', 'below', 'if',
+    "the",
+    "a",
+    "an",
+    "this",
+    "these",
+    "some",
+    "have",
+    "since",
+    "all",
+    "below",
+    "if",
   ]);
   const MAX_TITLE_WORDS = 8;
 
@@ -61,12 +105,16 @@ function normalizeFlattenedMarkdown(raw) {
     const n = Math.min(words.length, MAX_TITLE_WORDS);
     for (let i = 0; i < n; i++) {
       if (/\?$/.test(words[i])) return words.slice(0, i + 1);
-      if (words[i].startsWith('#') || words[i].startsWith('\u0000CODEBLOCK')) return words.slice(0, i);
-      if (words[i] === '-') return words.slice(0, i);
+      if (words[i].startsWith("#") || words[i].startsWith("\u0000CODEBLOCK"))
+        return words.slice(0, i);
+      if (words[i] === "-") return words.slice(0, i);
     }
     for (let L = Math.min(4, Math.floor(words.length / 2)); L >= 1; L--) {
-      const a = words.slice(0, L).join(' ').toLowerCase();
-      const b = words.slice(L, 2 * L).join(' ').toLowerCase();
+      const a = words.slice(0, L).join(" ").toLowerCase();
+      const b = words
+        .slice(L, 2 * L)
+        .join(" ")
+        .toLowerCase();
       if (a && a === b) return words.slice(0, L);
     }
     for (let i = 1; i < n; i++) {
@@ -76,18 +124,18 @@ function normalizeFlattenedMarkdown(raw) {
   }
 
   const headingRe = /(#{1,6})\s+/g;
-  let out = '';
+  let out = "";
   let cursor = 0;
   let match;
   while ((match = headingRe.exec(text))) {
-    out += text.slice(cursor, match.index).trim() + '\n\n';
+    out += text.slice(cursor, match.index).trim() + "\n\n";
     const rest = text.slice(headingRe.lastIndex);
     const words = rest.split(/\s+/).filter(Boolean);
     const title = extractTitle(words);
-    const titleStr = title.join(' ');
+    const titleStr = title.join(" ");
     out += `${match[1]} ${titleStr}\n\n`;
 
-    const consumedLen = words.slice(0, title.length).join(' ').length;
+    const consumedLen = words.slice(0, title.length).join(" ").length;
     cursor = headingRe.lastIndex + rest.indexOf(titleStr) + consumedLen;
     headingRe.lastIndex = cursor;
   }
@@ -95,14 +143,14 @@ function normalizeFlattenedMarkdown(raw) {
   text = out;
 
   // 3) "Note: ..." -> blockquote
-  text = text.replace(/\sNote:\s/g, '\n\n> **Note:** ');
+  text = text.replace(/\sNote:\s/g, "\n\n> **Note:** ");
 
   // 4) Table row boundaries: "...cell | |---|---| | next row..." -> newline
   // between rows (rows get glued back-to-back as "| |" when flattened).
-  text = text.replace(/\|\s\|/g, '|\n|');
+  text = text.replace(/\|\s\|/g, "|\n|");
 
   // 5) Bullet list items: " - Foo - Bar" -> "\n- Foo\n- Bar"
-  text = text.replace(/\s-\s/g, '\n- ');
+  text = text.replace(/\s-\s/g, "\n- ");
 
   // 6) Restore the protected code blocks as real fenced blocks, keeping the
   // original language so the "Try it Yourself" playground routes them right.
@@ -111,7 +159,7 @@ function normalizeFlattenedMarkdown(raw) {
     return `\n\n\`\`\`${b.lang}\n${b.code}\n\`\`\`\n\n`;
   });
 
-  return text.replace(/\n{3,}/g, '\n\n').trim();
+  return text.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function Code({ children }) {
@@ -122,11 +170,11 @@ function Code({ children }) {
   );
 }
 
-function ExampleCard({ children, code = '', lang = 'html', onTry }) {
+function ExampleCard({ children, code = "", lang = "html", onTry }) {
   return (
     <div className="bg-slate-100 rounded-md p-5 my-6">
       <p className="text-[15px] font-bold text-slate-700 mb-3">Example</p>
-      {/* text-blue-700 matches W3Schools' code-sample color used in the mockup */}
+      {/* text-blue-700 matches CodeLearn's code-sample color used in the mockup */}
       <pre className="bg-white rounded-sm p-4 font-mono text-[13px] leading-6 overflow-x-auto text-blue-700">
         {children}
       </pre>
@@ -183,7 +231,7 @@ function BrowserMock({ tabTitle, addressBar, heading, paragraphs }) {
   );
 }
 
-function StructureBox({ children, className = '' }) {
+function StructureBox({ children, className = "" }) {
   return (
     <div
       className={`border border-slate-300 rounded-sm bg-white px-3 py-2 text-[13px] font-mono text-slate-700 ${className}`}
@@ -233,23 +281,23 @@ function PageStructureDiagram({ head = [], body = [] }) {
 
 /** Parses the mini-DSL used inside ```browser-preview fenced blocks. */
 function parseBrowserPreview(raw) {
-  const [meta, page = ''] = raw.split(/\n-{3,}\n/);
-  const [tabTitle = 'index.htm', addressBar = ''] = meta.split('\n').map((s) => s.trim());
+  const [meta, page = ""] = raw.split(/\n-{3,}\n/);
+  const [tabTitle = "index.htm", addressBar = ""] = meta.split("\n").map((s) => s.trim());
   const lines = page
-    .split('\n')
+    .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const heading = lines[0]?.startsWith('#') ? lines[0].replace(/^#\s*/, '') : null;
+  const heading = lines[0]?.startsWith("#") ? lines[0].replace(/^#\s*/, "") : null;
   const paragraphs = heading ? lines.slice(1) : lines;
   return { tabTitle, addressBar, heading, paragraphs };
 }
 
 /** Parses the mini-DSL used inside ```page-structure fenced blocks. */
 function parsePageStructure(raw) {
-  const [headPart = '', bodyPart = ''] = raw.split(/\n-{3,}\n/);
+  const [headPart = "", bodyPart = ""] = raw.split(/\n-{3,}\n/);
   const toLines = (s) =>
     s
-      .split('\n')
+      .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
   return { head: toLines(headPart), body: toLines(bodyPart) };
@@ -289,64 +337,81 @@ function NoteBox({ children }) {
 
 function makeMarkdownComponents(onTry) {
   return {
-  h2: ({ children }) => (
-    <h2 className="text-[24px] font-bold text-slate-900 mt-8 mb-3">{children}</h2>
-  ),
-  h3: ({ children }) => <h3 className="text-[20px] font-bold text-slate-900 mt-7 mb-2">{children}</h3>,
-  h4: ({ children }) => <h4 className="text-[18px] font-bold text-slate-900 mt-6 mb-2">{children}</h4>,
-  h5: ({ children }) => <h5 className="text-[16px] font-bold text-slate-900 mt-5 mb-2">{children}</h5>,
-  p: ({ children }) => <p className="text-[15px] text-slate-700 leading-relaxed my-3">{children}</p>,
-  a: ({ children, href }) => (
-    <a href={href} className="text-emerald-600 underline hover:text-emerald-700" target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  ),
-  ul: ({ children }) => (
-    <ul className="list-disc pl-5 text-[15px] text-slate-700 space-y-1 my-3">{children}</ul>
-  ),
-  ol: ({ children }) => (
-    <ol className="list-decimal pl-5 text-[15px] text-slate-700 space-y-1 my-3">{children}</ol>
-  ),
-  blockquote: ({ children }) => <NoteBox>{children}</NoteBox>,
-  // `pre` normally wraps every fenced code block in the "Example" card, but a
-  // couple of languages are actually custom diagrams, not runnable code —
-  // intercept those here before they hit ExampleCard.
-  pre: ({ children }) => {
-    const codeEl = Array.isArray(children) ? children[0] : children;
-    const className = codeEl?.props?.className || '';
-    const rawChildren = codeEl?.props?.children;
-    const text = Array.isArray(rawChildren) ? rawChildren.join('') : String(rawChildren || '');
-    const langMatch = className.match(/language-([\w-]+)/);
-    const lang = langMatch ? langMatch[1].toLowerCase() : 'html';
+    h2: ({ children }) => (
+      <h2 className="text-[24px] font-bold text-slate-900 mt-8 mb-3">{children}</h2>
+    ),
+    h3: ({ children }) => (
+      <h3 className="text-[20px] font-bold text-slate-900 mt-7 mb-2">{children}</h3>
+    ),
+    h4: ({ children }) => (
+      <h4 className="text-[18px] font-bold text-slate-900 mt-6 mb-2">{children}</h4>
+    ),
+    h5: ({ children }) => (
+      <h5 className="text-[16px] font-bold text-slate-900 mt-5 mb-2">{children}</h5>
+    ),
+    p: ({ children }) => (
+      <p className="text-[15px] text-slate-700 leading-relaxed my-3">{children}</p>
+    ),
+    a: ({ children, href }) => (
+      <a
+        href={href}
+        className="text-emerald-600 underline hover:text-emerald-700"
+        target="_blank"
+        rel="noreferrer"
+      >
+        {children}
+      </a>
+    ),
+    ul: ({ children }) => (
+      <ul className="list-disc pl-5 text-[15px] text-slate-700 space-y-1 my-3">{children}</ul>
+    ),
+    ol: ({ children }) => (
+      <ol className="list-decimal pl-5 text-[15px] text-slate-700 space-y-1 my-3">{children}</ol>
+    ),
+    blockquote: ({ children }) => <NoteBox>{children}</NoteBox>,
+    // `pre` normally wraps every fenced code block in the "Example" card, but a
+    // couple of languages are actually custom diagrams, not runnable code —
+    // intercept those here before they hit ExampleCard.
+    pre: ({ children }) => {
+      const codeEl = Array.isArray(children) ? children[0] : children;
+      const className = codeEl?.props?.className || "";
+      const rawChildren = codeEl?.props?.children;
+      const text = Array.isArray(rawChildren) ? rawChildren.join("") : String(rawChildren || "");
+      const langMatch = className.match(/language-([\w-]+)/);
+      const lang = langMatch ? langMatch[1].toLowerCase() : "html";
 
-    if (className.includes('browser-preview')) {
-      return <BrowserMock {...parseBrowserPreview(text)} />;
-    }
-    if (className.includes('page-structure')) {
-      return <PageStructureDiagram {...parsePageStructure(text)} />;
-    }
-    return <ExampleCard code={text} lang={lang} onTry={onTry}>{children}</ExampleCard>;
-  },
-  code: ({ className, children }) => {
-    const text = Array.isArray(children) ? children.join('') : String(children || '');
-    if (className || text.includes('\n')) {
-      return <code className={`${className || ''} text-slate-800`}>{children}</code>;
-    }
-    return <Code>{children}</Code>;
-  },
-  table: ({ children }) => (
-    <div className="overflow-x-auto my-6">
-      <table className="w-full text-[14px] text-left border-t border-slate-200">{children}</table>
-    </div>
-  ),
-  tr: ({ children }) => <tr className="border-b border-slate-100 odd:bg-slate-50">{children}</tr>,
-  th: ({ children }) => <th className="py-2 pr-4 font-semibold">{children}</th>,
-  td: ({ children }) => <td className="py-2 pr-4 text-slate-700">{children}</td>,
-  hr: () => <hr className="my-6 border-slate-200" />,
+      if (className.includes("browser-preview")) {
+        return <BrowserMock {...parseBrowserPreview(text)} />;
+      }
+      if (className.includes("page-structure")) {
+        return <PageStructureDiagram {...parsePageStructure(text)} />;
+      }
+      return (
+        <ExampleCard code={text} lang={lang} onTry={onTry}>
+          {children}
+        </ExampleCard>
+      );
+    },
+    code: ({ className, children }) => {
+      const text = Array.isArray(children) ? children.join("") : String(children || "");
+      if (className || text.includes("\n")) {
+        return <code className={`${className || ""} text-slate-800`}>{children}</code>;
+      }
+      return <Code>{children}</Code>;
+    },
+    table: ({ children }) => (
+      <div className="overflow-x-auto my-6">
+        <table className="w-full text-[14px] text-left border-t border-slate-200">{children}</table>
+      </div>
+    ),
+    tr: ({ children }) => <tr className="border-b border-slate-100 odd:bg-slate-50">{children}</tr>,
+    th: ({ children }) => <th className="py-2 pr-4 font-semibold">{children}</th>,
+    td: ({ children }) => <td className="py-2 pr-4 text-slate-700">{children}</td>,
+    hr: () => <hr className="my-6 border-slate-200" />,
   };
 }
 
-function NextPrevBar({ slug, prev, next, index, total, title }) {
+function NextPrevBar({ slug, prev, next }) {
   const prevBtn = prev ? (
     <Link
       to={`/learn/${slug}/${prev.slug}`}
@@ -358,16 +423,7 @@ function NextPrevBar({ slug, prev, next, index, total, title }) {
     <span className="w-24" />
   );
 
-  const mid = (
-    <div className="flex flex-col items-center leading-tight">
-      {title && (
-        <span className="text-[13px] font-semibold text-slate-700">{title}</span>
-      )}
-      <span className="text-[12px] text-slate-400">
-        {index + 1} / {total}
-      </span>
-    </div>
-  );
+  const mid = <LearningProgress showBar={false} />;
 
   const nextBtn = next ? (
     <Link
@@ -390,12 +446,12 @@ function NextPrevBar({ slug, prev, next, index, total, title }) {
 }
 
 export default function LessonPage() {
-  const { slug = 'html', lessonSlug } = useParams();
+  const { slug = "html", lessonSlug } = useParams();
   const navigate = useNavigate();
   const fallbackName = useMemo(() => titleCase(slug), [slug]);
   const userId = useMemo(() => {
     try {
-      return JSON.parse(localStorage.getItem('codelearn_user') || 'null')?.id || null;
+      return JSON.parse(localStorage.getItem("codelearn_user") || "null")?.id || null;
     } catch {
       return null;
     }
@@ -434,31 +490,64 @@ export default function LessonPage() {
     };
   }, [userId, lesson]);
 
-  // Progres otomatis berdasarkan lama membaca halaman — proporsional dgn panjang
-  // isi lesson (perkiraan waktu baca). Setelah user cukup lama di halaman, lesson
-  // otomatis tercatat selesai (XP + streak hari itu).
-  const lessonDwellMs = useMemo(() => {
-    const words = (lesson?.content_md || '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean).length;
-    const seconds = Math.max(15, Math.min(180, (words / 200) * 60));
-    return Math.round(seconds * 1000);
-  }, [lesson?.content_md]);
+  // Progres real: XP + streak diberikan HANYA saat user benar-benar
+  // membaca/menyelesaikan lesson — dipicu ketika ia scroll mencapai bagian
+  // bawah konten (mirip CodeLearn), bukan sekadar diam di halaman.
+  const endRef = useRef(null);
+  const recordedRef = useRef(false);
+
+  useEffect(() => {
+    recordedRef.current = false;
+  }, [lesson?.id]);
 
   useEffect(() => {
     if (!userId || !lesson) return;
-    const t = setTimeout(() => {
-      recordProgress({
-        userId,
-        trackId: track?.id,
-        lessonId: lesson.id,
-        kind: 'lesson',
-        status: 'completed',
-      }).catch(() => {});
-    }, lessonDwellMs);
-    return () => clearTimeout(t);
-  }, [userId, lesson, track?.id, lessonDwellMs]);
+    const markDone = () => {
+      if (recordedRef.current) return;
+      recordedRef.current = true;
+      // Panggil endpoint progres langsung (tanpa lewat lib).
+      fetch("/api/learn/lesson", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          trackId: track?.id,
+          lessonId: lesson.id,
+          kind: "lesson",
+          status: "completed",
+        }),
+      })
+        .then(() => {
+          // Kabari badge progres di mana pun ia render supaya XP & streak
+          // langsung ter-refresh (real, sesuai DB).
+          window.dispatchEvent(new Event("codelearn:progress-updated"));
+        })
+        .catch(() => {});
+    };
+
+    const el = endRef.current;
+    if (!el) return;
+
+    // Picu saat sentinel di bawah konten masuk viewport (user sudah scroll
+    // menuntaskan bacaan). Untuk lesson pendek (sentinel langsung kelihatan),
+    // observer tetap memicu saat mount.
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) markDone();
+      },
+      { threshold: 0.1 }
+    );
+    obs.observe(el);
+
+    // Fallback: kalau dalam 30 detik belum terpicu (konten sangat pendek &
+    // belum sempat di-scroll), tetap tandai selesai.
+    const fallback = setTimeout(markDone, 30000);
+
+    return () => {
+      obs.disconnect();
+      clearTimeout(fallback);
+    };
+  }, [userId, lesson, track?.id]);
 
   const handleTry = useCallback(
     (code, lang) => {
@@ -466,7 +555,7 @@ export default function LessonPage() {
       try {
         sessionStorage.setItem(
           id,
-          JSON.stringify({ code: code || '', lang, title: lesson?.title })
+          JSON.stringify({ code: code || "", lang, title: lesson?.title })
         );
       } catch {
         /* sessionStorage mungkin tidak tersedia — lanjut saja */
@@ -479,7 +568,7 @@ export default function LessonPage() {
 
   const handleBookmark = async () => {
     if (!userId) {
-      alert('Please sign in to bookmark lessons.');
+      alert("Please sign in to bookmark lessons.");
       return;
     }
     if (!lesson) return;
@@ -499,7 +588,7 @@ export default function LessonPage() {
         setBookmarked(true);
       }
     } catch (e) {
-      alert(e.message || 'Gagal menyimpan bookmark.');
+      alert(e.message || "Gagal menyimpan bookmark.");
     } finally {
       setSavingBookmark(false);
     }
@@ -519,7 +608,7 @@ export default function LessonPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn('[LessonPage] gagal fetch:', err);
+        console.warn("[LessonPage] gagal fetch:", err);
         setLessons([]);
         setExercises([]);
         setQuizzes([]);
@@ -534,18 +623,16 @@ export default function LessonPage() {
   }, [slug]);
 
   const contentMd = useMemo(() => {
-    const md = normalizeFlattenedMarkdown(lesson?.content_md || '');
+    const md = normalizeFlattenedMarkdown(lesson?.content_md || "");
     // Judul chapter sudah ditampilkan besar di header, jadi buang H1 pertama
     // agar tidak duplikat di dalam konten.
-    return md.replace(/^\s*#\s+.*(\r?\n|$)/, '').replace(/^\s+/, '');
+    return md.replace(/^\s*#\s+.*(\r?\n|$)/, "").replace(/^\s+/, "");
   }, [lesson?.content_md]);
 
   const sidebarItems = useMemo(() => {
     if (loading) return [];
     if (!lessons.length) {
-      return slug === 'html'
-        ? null
-        : [{ type: 'group', label: `${name} Tutorial` }];
+      return slug === "html" ? null : [{ type: "group", label: `${name} Tutorial` }];
     }
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references, lessonSlug });
   }, [lessons, slug, name, quizzes, exercises, references, loading, lessonSlug]);
@@ -586,28 +673,33 @@ export default function LessonPage() {
           ) : !lesson ? (
             <div className="text-center py-20">
               <h1 className="text-2xl font-black">Lesson tidak ditemukan</h1>
-              <Link to={`/learn/${slug}`} className="inline-block mt-4 text-emerald-600 font-semibold underline">
+              <Link
+                to={`/learn/${slug}`}
+                className="inline-block mt-4 text-emerald-600 font-semibold underline"
+              >
                 Kembali ke {name} Tutorial
               </Link>
             </div>
           ) : (
             <>
-
               <div className="mb-6 flex items-start justify-between gap-4">
                 <h1 className="text-3xl font-black text-[#1a2233]">{lesson?.title}</h1>
                 <button
                   type="button"
                   onClick={handleBookmark}
                   disabled={savingBookmark}
-                  title={bookmarked ? 'Remove bookmark' : 'Bookmark this lesson'}
+                  title={bookmarked ? "Remove bookmark" : "Bookmark this lesson"}
                   className="mt-1 shrink-0 rounded-md p-2 hover:bg-slate-100 disabled:opacity-50"
                 >
                   <Bookmark
                     size={22}
-                    className={bookmarked ? 'fill-emerald-600 text-emerald-600' : 'text-slate-400'}
+                    className={bookmarked ? "fill-emerald-600 text-emerald-600" : "text-slate-400"}
                   />
                 </button>
               </div>
+
+              {/* progress bar — isian mengikuti scroll halaman, konsisten dgn TutorialPage */}
+              <LearningProgress className="mb-6" />
 
               <div className="flex items-center justify-between">
                 {prev ? (
@@ -636,7 +728,7 @@ export default function LessonPage() {
                 remarkPlugins={[remarkGfm]}
                 components={makeMarkdownComponents(handleTry)}
               >
-                {contentMd || 'Konten sedang disiapkan.'}
+                {contentMd || "Konten sedang disiapkan."}
               </ReactMarkdown>
 
               {lesson.video_title && (
@@ -686,6 +778,9 @@ export default function LessonPage() {
                   title={lesson?.title}
                 />
               </div>
+
+              {/* sentinel: saat masuk viewport -> lesson dianggap selesai dibaca */}
+              <div ref={endRef} className="h-px" aria-hidden="true" />
             </>
           )}
         </main>

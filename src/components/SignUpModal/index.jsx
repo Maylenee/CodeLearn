@@ -1,29 +1,43 @@
-import { useState } from 'react';
-import { FacebookIcon, GithubIcon } from '../SocialIcons';
-import { registerUser } from '../../lib/api';
+import { useState } from "react";
+import { FacebookIcon, GithubIcon } from "../SocialIcons";
+
+async function postJson(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+  return data;
+}
+
+async function registerUser(payload) {
+  return (await postJson("/api/auth/register", payload)).user;
+}
 
 const FEATURES = [
-  'Track your progress',
-  'Ad-free',
-  'Build & host websites',
-  'Code challenges',
-  '...and much more',
+  "Track your progress",
+  "Ad-free",
+  "Build & host websites",
+  "Code challenges",
+  "...and much more",
 ];
 
-export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, onRegistered = () => {} }) {
-  const [email, setEmail] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+export default function SignUpModal({
+  onClose = () => {},
+  onSignIn = () => {},
+  onRegistered = () => {},
+}) {
+  const [email, setEmail] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
     if (!firstName || !email || !password) {
-      setError('Nama depan, email, dan password wajib diisi.');
+      setError("Nama depan, email, dan password wajib diisi.");
       return;
     }
     setLoading(true);
@@ -45,10 +59,7 @@ export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, o
 
   if (success) {
     return (
-      <div
-        className="fixed inset-0 bg-black/40 z-50 flex justify-end"
-        onClick={onClose}
-      >
+      <div className="fixed inset-0 bg-black/40 z-50 flex justify-end" onClick={onClose}>
         <div
           className="bg-white h-full w-full max-w-sm shadow-2xl overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
@@ -85,10 +96,7 @@ export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, o
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 z-50 flex justify-end"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 bg-black/40 z-50 flex justify-end" onClick={onClose}>
       <div
         className="bg-white h-full w-full max-w-sm shadow-2xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -106,9 +114,7 @@ export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, o
           </button>
         </div>
 
-        <p className="px-6 mt-2 text-sm text-slate-600">
-          Unlock powerful features
-        </p>
+        <p className="px-6 mt-2 text-sm text-slate-600">Unlock powerful features</p>
 
         <div className="px-6 mt-4">
           <span className="inline-block bg-emerald-500 text-white text-[10px] font-bold tracking-wider px-2 py-0.5 rounded">
@@ -126,7 +132,7 @@ export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, o
         </ul>
 
         <p className="px-6 mt-4 text-[13px] text-slate-500">
-          Already have an account?{' '}
+          Already have an account?{" "}
           <span className="text-green-600 font-semibold cursor-pointer" onClick={onSignIn}>
             Sign In
           </span>
@@ -140,9 +146,7 @@ export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, o
 
         <form className="px-6 mt-5 space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
-              Email
-            </label>
+            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Email</label>
             <input
               type="email"
               value={email}
@@ -202,13 +206,13 @@ export default function SignUpModal({ onClose = () => {}, onSignIn = () => {}, o
             disabled={loading}
             className="w-full bg-emerald-500 text-white text-sm font-bold py-2.5 rounded-md hover:bg-emerald-600 disabled:opacity-60"
           >
-            {loading ? 'Memproses…' : 'Create account'}
+            {loading ? "Memproses…" : "Create account"}
           </button>
         </form>
 
         <p className="px-6 mt-4 text-[10px] text-slate-400 leading-relaxed">
-          This site is protected by reCAPTCHA and the Google Privacy Policy and
-          Terms of Service apply.
+          This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service
+          apply.
         </p>
 
         <div className="px-6 mt-4 flex items-center justify-center gap-4">

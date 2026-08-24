@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { Play } from "lucide-react";
 
 export default function HeroSection() {
   return (
@@ -8,9 +8,8 @@ export default function HeroSection() {
           <div className="text-center md:text-left">
             <h1 className="text-5xl font-black leading-tight">Learn to Code</h1>
             <p className="mt-3 text-slate-300 max-w-md">
-              Free tutorials, courses and references. We do our best to keep
-              things fair and balanced, in order to help you make the best
-              choice for you.
+              Free tutorials, courses and references. We do our best to keep things fair and
+              balanced, in order to help you make the best choice for you.
             </p>
             <div className="mt-6 flex justify-center md:justify-start flex-wrap gap-x-6 gap-y-2 text-sm text-slate-300">
               <span>Free Tutorials</span>

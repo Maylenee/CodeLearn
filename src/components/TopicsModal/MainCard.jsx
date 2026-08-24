@@ -1,13 +1,7 @@
-import { Link } from 'react-router-dom';
-import Logo from '../Logo';
+import { Link } from "react-router-dom";
+import Logo from "../Logo";
 
-export default function MainCard({
-  href = '/learn/html',
-  heading,
-  subtitle,
-  buttonText,
-  onClose,
-}) {
+export default function MainCard({ href = "/learn/html", heading, subtitle, buttonText, onClose }) {
   return (
     <div className="border border-slate-200 rounded-lg p-6 flex-1 flex flex-col items-center text-center">
       <div className="mb-3">

@@ -2,11 +2,11 @@ export default function SectionCard({
   bg,
   title,
   subtitle,
-  subtitleClassName = 'mt-2 text-sm max-w-lg mx-auto',
+  subtitleClassName = "mt-2 text-sm max-w-lg mx-auto",
   children,
   button,
-  maxWidth = '',
-  className = '',
+  maxWidth = "",
+  className = "",
 }) {
   return (
     <section className={`${bg} ${className}`}>

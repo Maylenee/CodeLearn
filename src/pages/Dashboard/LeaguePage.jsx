@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import AccountLayout from "../../components/AccountLayout";
 import OnboardingCarousel from "../../components/OnboardingCarousel";
-import { fetchLeague } from "../../lib/api";
+async function fetchLeague(userId) {
+  const q = userId ? `?userId=${encodeURIComponent(userId)}` : "";
+  const res = await fetch(`/api/dashboard/league${q}`);
+  if (!res.ok) throw new Error(`/api/dashboard/league ${res.status}`);
+  return res.json();
+}
 import { Clock, Info, Lock, Trophy, ArrowUp, ArrowDown } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -54,7 +59,14 @@ const HALL_OF_FAME = {
         { rank: 6, name: "angelcrsq", avatar: "🥷", badge: "🎯", boosted: false, value: 56 },
         { rank: 7, name: "PixelHacker76", avatar: "🐱", badge: "😎", boosted: false, value: 56 },
         { rank: 8, name: "Eikinskjaldi", avatar: "🧝", boosted: true, value: 55 },
-        { rank: 9, name: "AyeshaArshadHussain", avatar: "🥷", badge: "🎯", boosted: false, value: 54 },
+        {
+          rank: 9,
+          name: "AyeshaArshadHussain",
+          avatar: "🥷",
+          badge: "🎯",
+          boosted: false,
+          value: 54,
+        },
         { rank: 10, name: "Rodney", avatar: "🦉", boosted: true, value: 53 },
       ],
     },
@@ -173,12 +185,14 @@ function WeeklyLeagueView({ rows = [], currentUser }) {
             <React.Fragment key={row.userId || row.rank}>
               {showPromotionDivider && (
                 <div className="flex items-center justify-center gap-2 bg-green-50 text-green-700 text-[13px] font-semibold rounded-md py-2 my-3">
-                  <ArrowUp className="w-3.5 h-3.5" /> Promotion Zone <ArrowUp className="w-3.5 h-3.5" />
+                  <ArrowUp className="w-3.5 h-3.5" /> Promotion Zone{" "}
+                  <ArrowUp className="w-3.5 h-3.5" />
                 </div>
               )}
               {showDemotionDivider && (
                 <div className="flex items-center justify-center gap-2 bg-slate-100 text-slate-500 text-[13px] font-semibold rounded-md py-2 my-3">
-                  <ArrowDown className="w-3.5 h-3.5" /> Demotion Zone <ArrowDown className="w-3.5 h-3.5" />
+                  <ArrowDown className="w-3.5 h-3.5" /> Demotion Zone{" "}
+                  <ArrowDown className="w-3.5 h-3.5" />
                 </div>
               )}
 
@@ -333,7 +347,10 @@ export default function LeaguePage() {
             </div>
 
             {tab === "weekly" ? (
-              <WeeklyLeagueView rows={league?.leaderboard || []} currentUser={league?.currentUser} />
+              <WeeklyLeagueView
+                rows={league?.leaderboard || []}
+                currentUser={league?.currentUser}
+              />
             ) : (
               <HallOfFameView />
             )}

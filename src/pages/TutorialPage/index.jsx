@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Search, Bookmark, ArrowLeft, ArrowRight, Play, Check } from 'lucide-react';
-import Navbar from '../../components/Navbar';
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Search, Bookmark, ArrowLeft, ArrowRight, Play, Check } from "lucide-react";
+import Navbar from "../../components/Navbar";
 import {
   TOP_NAV,
   LANG_TABS,
@@ -9,29 +9,42 @@ import {
   REFERENCE_LINKS,
   PROGRESS_FEATURES,
   EXAMPLE_CODE,
-} from '../../data/htmlTutorial';
-import { fetchTrack } from '../../lib/api';
-import { buildSidebarItems } from '../../lib/sidebar';
-import LangTabs from './LangTabs';
-import TutorialSidebar from './TutorialSidebar';
-import AdCard from './AdCard';
-import VideoAdCard from './VideoAdCard';
-import TutorialFooter from './TutorialFooter';
+} from "../../data/htmlTutorial";
+import { useCurrentUser } from "../../auth";
+import { buildSidebarItems } from "../../sidebar";
+
+async function fetchTrack(slug) {
+  const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
+  return res.json();
+}
+
+async function fetchDashboard(userId) {
+  const res = await fetch(`/api/dashboard?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard ${res.status}`);
+  return res.json();
+}
+import LearningProgress from "../../components/LearningProgress";
+import LangTabs from "./LangTabs";
+import TutorialSidebar from "./TutorialSidebar";
+import AdCard from "./AdCard";
+import VideoAdCard from "./VideoAdCard";
+import TutorialFooter from "./TutorialFooter";
 
 function titleCase(slug) {
-  return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function extractFirstCodeBlock(md) {
-  const m = (md || '').match(/```(?:\w+)?\s*\n([\s\S]*?)\n```/);
-  return m ? m[1].split('\n') : null;
+  const m = (md || "").match(/```(?:\w+)?\s*\n([\s\S]*?)\n```/);
+  return m ? m[1].split("\n") : null;
 }
 
 function exampleLines(lesson) {
   if (!lesson) return null;
   const ec = lesson.example_code;
   if (Array.isArray(ec)) return ec;
-  if (typeof ec === 'string' && ec.trim()) {
+  if (typeof ec === "string" && ec.trim()) {
     try {
       const parsed = JSON.parse(ec);
       if (Array.isArray(parsed)) return parsed;
@@ -44,16 +57,22 @@ function exampleLines(lesson) {
 
 const FALLBACK_EXAMPLE = {
   html: EXAMPLE_CODE,
-  css: ['body {', '  background-color: lightblue;', '}'],
+  css: ["body {", "  background-color: lightblue;", "}"],
   javascript: ['console.log("Hello, World!");'],
   python: ['print("Hello, World!")'],
-  sql: ['SELECT * FROM customers;'],
-  java: ['public class Main {', '  public static void main(String[] args) {', '    System.out.println("Hello World");', '  }', '}'],
-  php: ['<?php', 'echo "Hello World!";', '?>'],
+  sql: ["SELECT * FROM customers;"],
+  java: [
+    "public class Main {",
+    "  public static void main(String[] args) {",
+    '    System.out.println("Hello World");',
+    "  }",
+    "}",
+  ],
+  php: ["<?php", 'echo "Hello World!";', "?>"],
 };
 
 export default function TutorialPage() {
-  const { slug = 'html' } = useParams();
+  const { slug = "html" } = useParams();
   const fallbackName = useMemo(() => titleCase(slug), [slug]);
   const [track, setTrack] = useState(null);
   const [lessons, setLessons] = useState([]);
@@ -61,9 +80,32 @@ export default function TutorialPage() {
   const [quizzes, setQuizzes] = useState([]);
   const [references, setReferences] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dash, setDash] = useState(null);
+
+  const user = useCurrentUser();
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    fetchDashboard(user.id)
+      .then((d) => {
+        if (!cancelled) setDash(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   const name = track?.name || fallbackName;
   const tagline = track?.tagline || `The language for ${slug}`;
+
+  const displayName =
+    dash?.user?.displayName || user?.full_name || user?.email || "Member";
+  const avatarUrl = dash?.user?.avatarUrl || null;
+  const xp = dash?.stats?.total_xp ?? 0;
+  const streak = dash?.stats?.streak_current ?? 0;
+  const LESSON_XP = 10;
 
   useEffect(() => {
     let cancelled = false;
@@ -79,7 +121,7 @@ export default function TutorialPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn('[TutorialPage] fallback ke data statis:', err);
+        console.warn("[TutorialPage] fallback ke data statis:", err);
         setLessons([]);
         setExercises([]);
         setQuizzes([]);
@@ -96,11 +138,17 @@ export default function TutorialPage() {
   const sidebarItems = useMemo(() => {
     if (loading) return [];
     if (!lessons.length) {
-      return slug === 'html'
-        ? SIDEBAR_ITEMS
-        : [{ type: 'group', label: `${name} Tutorial` }];
+      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
     }
-    return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references, homeActive: true });
+    return buildSidebarItems({
+      lessons,
+      slug,
+      name,
+      quizzes,
+      exercises,
+      references,
+      homeActive: true,
+    });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
 
   const example = useMemo(() => {
@@ -111,10 +159,21 @@ export default function TutorialPage() {
   const exampleCode = example || FALLBACK_EXAMPLE[slug] || EXAMPLE_CODE;
   const refLinks = references.length
     ? references.map((r) => r.title)
-    : slug === 'html'
+    : slug === "html"
       ? REFERENCE_LINKS
       : [];
   const firstExercise = exercises.length ? exercises[0].exercises[0] : null;
+
+  const openTryIt = () => {
+    const id = `try-${Date.now()}`;
+    try {
+      sessionStorage.setItem(
+        id,
+        JSON.stringify({ code: exampleCode.join("\n"), lang: slug, title: name })
+      );
+    } catch {}
+    navigate(`/playground?p=${id}&from=/learn/${slug}`);
+  };
 
   return (
     <div className="font-sans text-[#1a2233] bg-white min-h-screen">
@@ -127,10 +186,7 @@ export default function TutorialPage() {
         navClassName="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
         right={
           <div className="hidden md:flex items-center gap-2 bg-slate-100 rounded px-3 py-1.5 w-64">
-            <input
-              placeholder="Search..."
-              className="bg-transparent text-sm outline-none flex-1"
-            />
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none flex-1" />
             <Search size={15} className="text-slate-400" />
           </div>
         }
@@ -142,7 +198,11 @@ export default function TutorialPage() {
         {/* LEFT SIDEBAR (chapter nav) */}
         <aside className="w-full lg:w-64 shrink-0 order-1">
           <div className="lg:sticky lg:top-[72px] flex flex-col gap-6">
-            <TutorialSidebar items={sidebarItems} title={`${name.toUpperCase()} TUTORIAL`} loading={loading} />
+            <TutorialSidebar
+              items={sidebarItems}
+              title={`${name.toUpperCase()} TUTORIAL`}
+              loading={loading}
+            />
             {!loading && <AdCard />}
             {!loading && <VideoAdCard />}
           </div>
@@ -150,7 +210,6 @@ export default function TutorialPage() {
 
         {/* MAIN CONTENT */}
         <main className="flex-1 min-w-0 order-2">
-
           <div className="flex items-center justify-between">
             <h1 className="text-4xl font-black">{name} Tutorial</h1>
             <Bookmark size={20} className="text-slate-400" />
@@ -178,8 +237,8 @@ export default function TutorialPage() {
               <div>
                 <p className="font-bold text-sm mb-1">Become {name} Certified</p>
                 <p className="text-sm text-slate-600">
-                  Get certified with our {name} exam, includes a professionally
-                  curated study kit to guide you from beginner to exam-ready.
+                  Get certified with our {name} exam, includes a professionally curated study kit to
+                  guide you from beginner to exam-ready.
                 </p>
               </div>
               <button
@@ -191,21 +250,14 @@ export default function TutorialPage() {
             </div>
           </div>
 
-          {/* progress bar */}
-          <div className="flex items-center gap-3 mt-6">
-            <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-              <div className="h-full w-[6%] bg-emerald-500 rounded-full" />
-            </div>
-            <span className="text-xs text-slate-500 whitespace-nowrap">
-              Sign in to track your progress
-            </span>
-          </div>
+          {/* progress bar — isian mengikuti scroll halaman */}
+          <LearningProgress className="mt-6" />
 
           {/* learning by examples */}
           <h2 className="text-2xl font-black mt-10">Learning by Examples</h2>
           <p className="text-sm text-slate-600 mt-2">
-            With our "Try it Yourself" editor, you can edit the {name} code and
-            view the result in the browser.
+            With our "Try it Yourself" editor, you can edit the {name} code and view the result in
+            the browser.
           </p>
 
           <div className="mt-4 border border-slate-200 rounded-lg overflow-hidden">
@@ -214,12 +266,13 @@ export default function TutorialPage() {
             </div>
             <pre className="p-4 text-[13px] font-mono leading-6 text-slate-700 bg-white overflow-x-auto">
               {exampleCode.map((line, i) => (
-                <div key={i}>{line || '\u00A0'}</div>
+                <div key={i}>{line || "\u00A0"}</div>
               ))}
             </pre>
             <div className="px-4 pb-4">
               <button
                 type="button"
+                onClick={openTryIt}
                 className="bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded hover:bg-emerald-600"
               >
                 Try it Yourself »
@@ -233,8 +286,7 @@ export default function TutorialPage() {
           {/* examples */}
           <h2 className="text-2xl font-black mt-10">{name} Examples</h2>
           <p className="text-sm text-slate-600 mt-2">
-            This tutorial supplements all explanations with clarifying
-            examples.
+            This tutorial supplements all explanations with clarifying examples.
           </p>
           <Link
             to={`/learn/${slug}/examples`}
@@ -246,8 +298,8 @@ export default function TutorialPage() {
           {/* exercises */}
           <h2 className="text-2xl font-black mt-10">{name} Exercises</h2>
           <p className="text-sm text-slate-600 mt-2">
-            Many chapters in this tutorial end with an exercise where you can
-            check your level of knowledge.
+            Many chapters in this tutorial end with an exercise where you can check your level of
+            knowledge.
           </p>
 
           <div className="mt-4 bg-[#0f1420] text-white rounded-lg p-6 text-center">
@@ -285,38 +337,63 @@ export default function TutorialPage() {
 
           {/* track progress */}
           <h2 className="text-2xl font-black mt-10">Track Your Progress</h2>
-          <p className="text-sm text-slate-600 mt-2 max-w-md">
-            Create a CodeLearn account and get access to more features and
-            learning materials:
-          </p>
-          <ul className="mt-4 space-y-2 max-w-md">
-            {PROGRESS_FEATURES.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
-                <Check size={16} className="text-emerald-500 mt-0.5 shrink-0" />
-                {f}
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            className="mt-4 bg-emerald-500 text-white text-sm font-semibold px-5 py-2 rounded hover:bg-emerald-600"
-          >
-            Sign Up »
-          </button>
+          {user ? (
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2 text-sm">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700">
+                    {displayName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="font-semibold text-slate-700">{displayName}</span>
+              </div>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
+                {xp} XP
+              </span>
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700">
+                🔥 {streak} day{streak === 1 ? "" : "s"} streak
+              </span>
+              {dash?.stats ? (
+                <span className="text-sm text-slate-500">
+                  {dash.stats.lessons_done || 0} lessons · {dash.stats.exercises_done || 0} exercises
+                </span>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-slate-600 mt-2 max-w-md">
+                Create a CodeLearn account and get access to more features and learning materials:
+              </p>
+              <ul className="mt-4 space-y-2 max-w-md">
+                {PROGRESS_FEATURES.map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
+                    <Check size={16} className="text-emerald-500 mt-0.5 shrink-0" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="mt-4 bg-emerald-500 text-white text-sm font-semibold px-5 py-2 rounded hover:bg-emerald-600"
+              >
+                Sign Up »
+              </button>
+            </>
+          )}
 
           <div className="mt-8 bg-amber-50 border-l-4 border-amber-300 p-4 text-sm text-slate-700">
             <span className="font-semibold">Note: </span>
-            This is an optional feature. You can study at CodeLearn without
-            creating an account.
+            This is an optional feature. You can study at CodeLearn without creating an account.
           </div>
 
           {/* references */}
           <h2 className="text-2xl font-black mt-10">{name} References</h2>
           <p className="text-sm text-slate-600 mt-2 max-w-2xl">
             At CodeLearn you will find complete references about {name}
-            elements, attributes, events, color names, entities,
-            character-sets, URL encoding, language codes, HTTP messages,
-            browser support, and more.
+            elements, attributes, events, color names, entities, character-sets, URL encoding,
+            language codes, HTTP messages, browser support, and more.
           </p>
           <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
             {refLinks.map((r) => (
@@ -332,12 +409,13 @@ export default function TutorialPage() {
           {/* certification */}
           <div className="mt-10 flex flex-col md:flex-row items-center gap-6 bg-emerald-50 rounded-lg p-6">
             <div className="flex-1">
-              <p className="text-emerald-700 text-xs font-bold mb-1">{name.toUpperCase()} CERTIFICATION</p>
+              <p className="text-emerald-700 text-xs font-bold mb-1">
+                {name.toUpperCase()} CERTIFICATION
+              </p>
               <h3 className="text-2xl font-black">Get Certified in {name}</h3>
               <p className="text-sm text-slate-600 mt-2">
-                Complete the CodeLearn {name} course, strengthen your
-                knowledge, and earn a certificate you can add to your CV,
-                portfolio, and LinkedIn profile.
+                Complete the CodeLearn {name} course, strengthen your knowledge, and earn a
+                certificate you can add to your CV, portfolio, and LinkedIn profile.
               </p>
               <button
                 type="button"
@@ -354,7 +432,8 @@ export default function TutorialPage() {
             <p className="text-lg font-semibold text-slate-300">Video: {name} for Beginners</p>
             <h3 className="text-4xl font-black mt-4">
               {name}
-              <br />for Beginners
+              <br />
+              for Beginners
             </h3>
             <p className="text-slate-400 mt-2">in just 47 minutes</p>
             <div className="mt-6 w-16 h-16 rounded-full bg-red-600 flex items-center justify-center mx-auto">
@@ -369,7 +448,7 @@ export default function TutorialPage() {
             >
               <ArrowLeft size={14} /> Home
             </Link>
-            <span className="text-sm text-slate-500">Sign in to track progress</span>
+            <LearningProgress showBar={false} />
             <button
               type="button"
               className="flex items-center gap-1 bg-emerald-500 text-white text-sm font-semibold px-4 py-1.5 rounded hover:bg-emerald-600"

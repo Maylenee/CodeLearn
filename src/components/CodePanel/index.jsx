@@ -2,7 +2,7 @@ export default function CodePanel({ dark, lines }) {
   return (
     <div
       className={`rounded-lg overflow-hidden shadow-lg w-full max-w-sm ${
-        dark ? 'bg-[#0f1420]' : 'bg-white'
+        dark ? "bg-[#0f1420]" : "bg-white"
       }`}
     >
       <div className="flex items-center gap-1.5 px-3 py-2 border-b border-black/10">
@@ -12,10 +12,10 @@ export default function CodePanel({ dark, lines }) {
       </div>
       <pre
         className={`p-4 text-[11px] leading-5 font-mono overflow-x-auto ${
-          dark ? 'text-slate-200' : 'text-slate-700'
+          dark ? "text-slate-200" : "text-slate-700"
         }`}
       >
-        {lines.join('\n')}
+        {lines.join("\n")}
       </pre>
       <div className="px-3 pb-3">
         <button

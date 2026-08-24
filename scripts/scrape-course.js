@@ -1,5 +1,5 @@
-// Scraper materi + references W3Schools per track.
-// Usage: node --env-file=.env scripts/scrape-w3schools.js [track|all]
+// Scraper materi + references sumber per track (untuk mengisi konten CodeLearn).
+// Usage: node --env-file=.env scripts/scrape-course.js [track|all]
 //   track: html | css | javascript | python | sql | java | php
 // Lessons diambil dari section TUTORIAL pada sidebar (id='leftmenuinner'),
 // references diambil dari halaman index reference per track.
@@ -19,7 +19,7 @@ const UA =
 
 const BASE = 'https://www.w3schools.com';
 
-// Konfigurasi per track: folder W3Schools (dir), prefix penamaan file lesson,
+// Konfigurasi per track: folder sumber (dir), prefix penamaan file lesson,
 // dan entry page ('' artinya root /{dir}/, 'default.asp' artinya /{dir}/default.asp).
 const TRACK_CFG = {
   html: { dir: 'html', prefixes: ['html5', 'html'], entry: 'default.asp' },
@@ -167,7 +167,7 @@ function htmlToMarkdown(html) {
   // buang tombol & link bergaya button (Try it Yourself, Learn now, dst)
   s = s.replace(/<a[^>]*class="[^"]*w3-btn[^"]*"[^>]*>[\s\S]*?<\/a>/gi, '');
   s = s.replace(/<button[^>]*>[\s\S]*?<\/button>/gi, '');
-  // inline code w3schools -> backtick (disimpan via placeholder agar isi <..> tidak ikut
+  // inline code sumber -> backtick (disimpan via placeholder agar isi <..> tidak ikut
   // terhapus oleh tahap pembersihan tag di akhir)
   const inlineCodes = [];
   s = s.replace(
@@ -289,7 +289,7 @@ function decodeHtml(s) {
     .replace(/&reg;/g, '®');
 }
 
-// Bersihkan isi code block W3Schools agar jadi kode murni: buang span
+// Bersihkan isi code block sumber agar jadi kode murni: buang span
 // syntax-highlight, ubah <br> jadi newline, decode entitas, lalu deteksi bahasa.
 function cleanW3Code(raw, cls) {
   let c = raw.replace(/<span[^>]*>/gi, '').replace(/<\/span>/gi, '');

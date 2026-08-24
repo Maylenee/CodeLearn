@@ -1,19 +1,15 @@
-import { Search, Code2, Award, Sparkles, ArrowRight } from 'lucide-react';
-import Navbar from '../../components/Navbar';
-import SectionCard from '../../components/SectionCard';
-import TagMosaic from '../../components/TagMosaic';
-import PillButton from '../../components/PillButton';
-import {
-  LANG_CARDS,
-  SMALL_LANG_CARDS,
-  TAG_COLORS,
-  TAGS,
-} from '../../data/learnHome';
-import { TOP_NAV, LANG_TABS } from '../../data/htmlTutorial';
-import LangTabs from '../TutorialPage/LangTabs';
-import HeroSection from './HeroSection';
-import BigLangSection from './BigLangSection';
-import SmallLangCard from './SmallLangCard';
+import { Search, Code2, Award, Sparkles, ArrowRight } from "lucide-react";
+import Navbar from "../../components/Navbar";
+import SectionCard from "../../components/SectionCard";
+import TagMosaic from "../../components/TagMosaic";
+import PillButton from "../../components/PillButton";
+import { LANG_CARDS, SMALL_LANG_CARDS, TAG_COLORS, TAGS } from "../../data/learnHome";
+import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
+import LangTabs from "../TutorialPage/LangTabs";
+import HeroSection from "./HeroSection";
+import BigLangSection from "./BigLangSection";
+import SmallLangCard from "./SmallLangCard";
+import LiveCodeEditor from "../../components/LiveCodeEditor";
 
 export default function LearnHomePage() {
   return (
@@ -25,10 +21,7 @@ export default function LearnHomePage() {
         navClassName="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
         right={
           <div className="hidden md:flex items-center gap-2 bg-slate-100 rounded px-3 py-1.5 w-64">
-            <input
-              placeholder="Search..."
-              className="bg-transparent text-sm outline-none flex-1"
-            />
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none flex-1" />
             <Search size={15} className="text-slate-400" />
           </div>
         }
@@ -61,7 +54,7 @@ export default function LearnHomePage() {
         button={<PillButton onClick={() => setShowSignUp(true)}>Sign Up for Free</PillButton>}
       >
         <div className="mt-8 grid grid-cols-3 gap-4 max-w-lg mx-auto">
-          {['My Profile', 'My Website', 'My Certificates'].map((label) => (
+          {["My Profile", "My Website", "My Certificates"].map((label) => (
             <div
               key={label}
               className="bg-white/5 border border-white/10 rounded-lg p-4 flex flex-col items-center gap-2"
@@ -81,30 +74,12 @@ export default function LearnHomePage() {
         subtitle="With our online code editor, you can edit code and view the result in your browser."
         maxWidth="max-w-4xl"
       >
-        <div className="mt-8 overflow-hidden rounded-lg bg-[#1a2233] shadow-xl">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-[#1a2233]">
-            <div className="flex gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
-            </div>
-            <span className="text-xs text-slate-400 font-mono">www.devacademy.com/tryit/</span>
-          </div>
-          <div className="flex text-xs">
-            <div className="px-4 py-2 bg-emerald-600 font-semibold">Frontend</div>
-            <div className="px-4 py-2 text-slate-400">Backend</div>
-          </div>
-          <img
-            src="codeeditor.gif"
-            loading="lazy"
-            alt="Frontend Code Editor"
-            className="w-full h-auto block"
-            style={{ borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }}
-          />
-        </div>
+        <LiveCodeEditor />
         <div className="mt-8 flex flex-wrap justify-center gap-4">
-          <PillButton>Try Frontend Editor (HTML/CSS/JS)</PillButton>
-          <PillButton variant="outline">Try Backend Editor (Python/PHP/Java/C..)</PillButton>
+          <PillButton to="/playground">Try Frontend Editor (HTML/CSS/JS)</PillButton>
+          <PillButton variant="outline" to="/playground">
+            Try Backend Editor (Python/PHP/Java/C..)
+          </PillButton>
         </div>
       </SectionCard>
 
@@ -125,9 +100,7 @@ export default function LearnHomePage() {
           </div>
           <div className="bg-white rounded-lg p-5 shadow flex flex-col justify-between">
             <p className="text-sm font-semibold">Learn Coding &amp; Build a Site</p>
-            <p className="text-xs opacity-70 mt-2">
-              Combine learning with hands-on building.
-            </p>
+            <p className="text-xs opacity-70 mt-2">Combine learning with hands-on building.</p>
           </div>
         </div>
       </SectionCard>
@@ -142,11 +115,11 @@ export default function LearnHomePage() {
       >
         <ul className="mt-6 space-y-2 text-sm text-slate-300 inline-block text-left">
           {[
-            'Ad free version',
-            'Build and host websites',
-            'Unlimited practice tests',
-            'Get certified',
-            'And much more',
+            "Ad free version",
+            "Build and host websites",
+            "Unlimited practice tests",
+            "Get certified",
+            "And much more",
           ].map((f) => (
             <li key={f} className="flex items-center gap-2">
               <Sparkles size={14} className="text-emerald-400" /> {f}

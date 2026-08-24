@@ -1,7 +1,25 @@
 import React, { useState, useEffect } from "react";
 import AccountLayout from "../../components/AccountLayout";
 import { ProfileIcon } from "../../components/icons";
-import { fetchProfile, updateProfile } from "../../lib/api";
+async function postJson(path, body, method = "POST") {
+  const res = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+  return data;
+}
+
+async function fetchProfile(userId) {
+  const res = await fetch(`/api/dashboard/profile?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`/api/dashboard/profile ${res.status}`);
+  return res.json();
+}
+
+async function updateProfile(payload) {
+  const res = await fetch(`/api/dashboard/profile`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Gagal update profil.");
+  return data.user;
+}
 
 function Toggle({ checked, onChange }) {
   return (
@@ -87,13 +105,35 @@ export default function ProfilePage() {
             <div className="relative w-24 h-24 rounded-2xl bg-orange-50 flex items-center justify-center">
               <ProfileIcon className="w-12 h-12 text-orange-400" />
               <button className="absolute -bottom-1 -left-1 bg-white border border-slate-200 rounded p-1 text-red-500 shadow-sm">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" strokeLinecap="round" strokeLinejoin="round" />
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path
+                    d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </svg>
               </button>
               <button className="absolute -bottom-1 left-6 bg-white border border-slate-200 rounded p-1 text-slate-600 shadow-sm">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" strokeLinecap="round" strokeLinejoin="round" />
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path
+                    d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </svg>
               </button>
             </div>
@@ -116,7 +156,10 @@ export default function ProfilePage() {
 
         <h2 className="text-[19px] font-bold text-slate-900 mb-4">Basic information</h2>
         <div className="space-y-5 mb-6">
-          <Field label="CodeLearn Nickname" hint="Your nickname will appear on the League and be visible to others.">
+          <Field
+            label="CodeLearn Nickname"
+            hint="Your nickname will appear on the League and be visible to others."
+          >
             <input
               type="text"
               placeholder="Enter your CodeLearn Nickname"

@@ -1,19 +1,33 @@
-import { useState } from 'react';
-import { FacebookIcon, GithubIcon } from '../SocialIcons';
-import { loginUser } from '../../lib/api';
+import { useState } from "react";
+import { FacebookIcon, GithubIcon } from "../SocialIcons";
 
-export default function SignInModal({ onClose = () => {}, onSignUp = () => {}, onLoggedIn = () => {} }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+async function postJson(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+  return data;
+}
+
+async function loginUser(payload) {
+  return (await postJson("/api/auth/login", payload)).user;
+}
+
+export default function SignInModal({
+  onClose = () => {},
+  onSignUp = () => {},
+  onLoggedIn = () => {},
+}) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
     if (!email || !password) {
-      setError('Email dan password wajib diisi.');
+      setError("Email dan password wajib diisi.");
       return;
     }
     setLoading(true);
@@ -29,10 +43,7 @@ export default function SignInModal({ onClose = () => {}, onSignUp = () => {}, o
   };
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 z-50 flex justify-end"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 bg-black/40 z-50 flex justify-end" onClick={onClose}>
       <div
         className="bg-white h-full w-full max-w-sm shadow-2xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -50,12 +61,10 @@ export default function SignInModal({ onClose = () => {}, onSignUp = () => {}, o
           </button>
         </div>
 
-        <p className="px-6 mt-2 text-sm text-slate-600">
-          Get access to more learning features
-        </p>
+        <p className="px-6 mt-2 text-sm text-slate-600">Get access to more learning features</p>
 
         <p className="px-6 mt-4 text-[13px] text-slate-500">
-          Don&apos;t have an account?{' '}
+          Don&apos;t have an account?{" "}
           <span className="text-green-600 font-semibold cursor-pointer" onClick={onSignUp}>
             Register
           </span>
@@ -74,9 +83,7 @@ export default function SignInModal({ onClose = () => {}, onSignUp = () => {}, o
         ) : (
           <form className="px-6 mt-5 space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
-                Email
-              </label>
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Email</label>
               <input
                 type="email"
                 value={email}
@@ -87,9 +94,7 @@ export default function SignInModal({ onClose = () => {}, onSignUp = () => {}, o
             </div>
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[13px] font-semibold text-slate-700">
-                  Password
-                </label>
+                <label className="text-[13px] font-semibold text-slate-700">Password</label>
                 <span className="text-[11px] text-green-600 font-semibold cursor-pointer">
                   Forgot your password?
                 </span>
@@ -108,7 +113,7 @@ export default function SignInModal({ onClose = () => {}, onSignUp = () => {}, o
               disabled={loading}
               className="w-full bg-emerald-500 text-white text-sm font-bold py-2.5 rounded-md hover:bg-emerald-600 disabled:opacity-60"
             >
-              {loading ? 'Memproses…' : 'Sign In'}
+              {loading ? "Memproses…" : "Sign In"}
             </button>
           </form>
         )}

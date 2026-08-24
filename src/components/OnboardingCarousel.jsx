@@ -35,10 +35,18 @@ function TopNav() {
         <span className="text-slate-900">Learn</span>
       </div>
       <div className="hidden md:flex items-center gap-6 text-[15px] text-slate-700 font-medium">
-        <span className="flex items-center gap-1 cursor-pointer">Tutorials <ChevronDown className="w-4 h-4" /></span>
-        <span className="flex items-center gap-1 cursor-pointer">References <ChevronDown className="w-4 h-4" /></span>
-        <span className="flex items-center gap-1 cursor-pointer">Exercises <ChevronDown className="w-4 h-4" /></span>
-        <span className="flex items-center gap-1 cursor-pointer">Certificates <ChevronDown className="w-4 h-4" /></span>
+        <span className="flex items-center gap-1 cursor-pointer">
+          Tutorials <ChevronDown className="w-4 h-4" />
+        </span>
+        <span className="flex items-center gap-1 cursor-pointer">
+          References <ChevronDown className="w-4 h-4" />
+        </span>
+        <span className="flex items-center gap-1 cursor-pointer">
+          Exercises <ChevronDown className="w-4 h-4" />
+        </span>
+        <span className="flex items-center gap-1 cursor-pointer">
+          Certificates <ChevronDown className="w-4 h-4" />
+        </span>
       </div>
       <div className="flex-1 max-w-xs ml-auto relative">
         <input
@@ -50,7 +58,9 @@ function TopNav() {
       </div>
       <MoreVertical className="w-5 h-5 text-slate-500" />
       <div className="flex items-center gap-1">
-        <span className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center text-lg">🦊</span>
+        <span className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center text-lg">
+          🦊
+        </span>
         <ChevronDown className="w-4 h-4 text-slate-400" />
       </div>
     </nav>
@@ -107,7 +117,7 @@ function WelcomeStep() {
   // Placeholder — no reference screenshot for this step.
   return (
     <div className="text-center max-w-md mx-auto">
-        <h1 className="text-[28px] font-bold text-slate-900 mb-3">Welcome to CodeLearn! 👋</h1>
+      <h1 className="text-[28px] font-bold text-slate-900 mb-3">Welcome to CodeLearn! 👋</h1>
       <p className="text-[15px] text-slate-600">
         Let's set up your profile in a few quick steps so we can personalize your learning journey.
       </p>
@@ -133,9 +143,7 @@ function NicknameStep({ nickname }) {
 function AvatarStyleStep({ nickname, selected, onSelect }) {
   return (
     <div className="text-center">
-      <h1 className="text-[26px] font-bold text-slate-900 mb-2">
-        Pick your style, {nickname}
-      </h1>
+      <h1 className="text-[26px] font-bold text-slate-900 mb-2">Pick your style, {nickname}</h1>
       <p className="text-[14px] text-slate-500 mb-8">Choose an avatar style that represents you</p>
       <div className="flex justify-center gap-6">
         {AVATAR_STYLES.map((style) => (
@@ -148,7 +156,9 @@ function AvatarStyleStep({ nickname, selected, onSelect }) {
                 : "border-slate-100 hover:border-slate-200"
             }`}
           >
-            <span className={`w-16 h-16 rounded-full ${style.accent} flex items-center justify-center text-3xl`}>
+            <span
+              className={`w-16 h-16 rounded-full ${style.accent} flex items-center justify-center text-3xl`}
+            >
               {style.emoji}
             </span>
             <span className="text-[14px] font-medium text-slate-800">{style.label}</span>
@@ -163,7 +173,8 @@ function TopicsStep({ selected, onToggle }) {
   return (
     <div className="text-center">
       <h1 className="text-[26px] font-bold text-slate-900 mb-8">
-        What you would like to learn? <span className="text-slate-400 font-medium text-[16px]">(optional)</span>
+        What you would like to learn?{" "}
+        <span className="text-slate-400 font-medium text-[16px]">(optional)</span>
       </h1>
       <div className="grid grid-cols-2 gap-4 max-w-xl mx-auto">
         {TOPICS.map((topic) => (

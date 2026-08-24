@@ -1,15 +1,15 @@
-import { useState } from 'react';
-import Tile from './Tile';
+import { useState } from "react";
+import Tile from "./Tile";
 
 export default function TopicsModal({
   title,
   items,
   hero,
-  sectionLabel = 'MORE:',
+  sectionLabel = "MORE:",
   activeName,
   onClose = () => {},
 }) {
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState("");
 
   const filtered = items.filter((t) => t.name.toLowerCase().includes(filter.toLowerCase()));
 
@@ -47,7 +47,7 @@ export default function TopicsModal({
             />
             {filter && (
               <button
-                onClick={() => setFilter('')}
+                onClick={() => setFilter("")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 ✕
