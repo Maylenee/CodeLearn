@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Search } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
 import { buildSidebarItems } from "../../sidebar";
@@ -642,9 +642,16 @@ export default function LessonPage() {
       <Navbar
         links={TOP_NAV}
         activeTopic={name.toUpperCase()}
+        activeRight="Sign In"
         containerClassName="px-6 h-14"
         logoClassName="h-5 w-auto"
         navClassName="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
+        right={
+          <div className="hidden md:flex items-center gap-2 bg-slate-100 rounded px-3 py-1.5 w-64">
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none flex-1" />
+            <Search size={15} className="text-slate-400" />
+          </div>
+        }
       />
       <LangTabs tabs={LANG_TABS} />
 

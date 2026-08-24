@@ -3,12 +3,12 @@ import { Search } from "lucide-react";
 import { useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
-import { EXAMPLES_SECTIONS, MORE_EXAMPLES } from "../../data/htmlExamples";
+
 import { buildSidebarItems } from "../../sidebar";
 
-async function fetchTrack(slug) {
-  const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
-  if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
+async function fetchExamples(slug) {
+  const res = await fetch(`/api/learn/examples?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`/api/learn/examples?slug=${slug} ${res.status}`);
   return res.json();
 }
 import LangTabs from "../TutorialPage/LangTabs";
@@ -24,12 +24,6 @@ function titleCase(slug) {
   return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function extractCodeBlocks(md) {
-  return [...(md || "").matchAll(/```(?:\w+)?\s*\n([\s\S]*?)\n```/g)]
-    .map((m) => m[1].trim())
-    .filter(Boolean);
-}
-
 export default function ExamplesPage() {
   const { slug = "html" } = useParams();
   const [name, setName] = useState(titleCase(slug));
@@ -43,7 +37,7 @@ export default function ExamplesPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetchTrack(slug)
+    fetchExamples(slug)
       .then((data) => {
         if (cancelled) return;
         setName(data.track?.name || titleCase(slug));
@@ -51,10 +45,8 @@ export default function ExamplesPage() {
         setExercises(data.exercises || []);
         setQuizzes(data.quizzes || []);
         setReferences(data.references || []);
-        const sections = (data.lessons || [])
-          .map((l) => ({ title: l.title, items: extractCodeBlocks(l.content_md) }))
-          .filter((s) => s.items.length);
-        setDbSections(sections.length ? sections : null);
+        // Contoh diambil langsung dari endpoint (sudah diekstrak dari DB).
+        setDbSections(data.sections && data.sections.length ? data.sections : null);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -69,8 +61,8 @@ export default function ExamplesPage() {
     };
   }, [slug]);
 
-  const sections = useMemo(() => dbSections || EXAMPLES_SECTIONS, [dbSections]);
-  const more = useMemo(() => (dbSections ? null : MORE_EXAMPLES), [dbSections]);
+  const sections = useMemo(() => dbSections || [], [dbSections]);
+  const more = useMemo(() => (dbSections ? null : []), [dbSections]);
 
   const sidebarItems = useMemo(() => {
     if (loading) return [];

@@ -1,3 +1,5 @@
+/* DUMMY legacy data — contoh sekarang diambil dari DB via /api/learn/examples.
+   Jangan dijadikan fallback statis di ExamplesPage.
 export const EXAMPLES_SECTIONS = [
   {
     title: "HTML Basic",
@@ -299,6 +301,8 @@ export const EXAMPLES_SECTIONS = [
   },
 ];
 
+*/
+/* DUMMY legacy data — lihat komentar di atas. Dinonaktifkan sebagai fallback.
 export const MORE_EXAMPLES = [
   "HTML Examples",
   "CSS Examples",
@@ -314,6 +318,7 @@ export const MORE_EXAMPLES = [
   "jQuery Examples",
 ];
 
+*/
 export const EXAMPLES_SIDEBAR_NAV = [
   { label: "HTML Tutorial", link: "/learn/html" },
   { label: "HTML Reference" },

@@ -5,7 +5,16 @@ import Navbar from "../../components/Navbar";
 import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
 import { buildSidebarItems } from "../../sidebar";
 
-async function fetchTrack(slug) {
+async function fetchQuiz(slug) {
+  // Prioritas: agent /quiz (generate + cache lewat LLM). Kalau agent gagal
+  // (mis. env agent tidak punya akses TURSO), fallback ke cloud-function
+  // /api/learn yang punya akses DB — supaya quiz & sidebar tetap muncul.
+  try {
+    const res = await fetch(`/quiz?slug=${encodeURIComponent(slug)}`);
+    if (res.ok) return await res.json();
+  } catch {
+    /* agent tidak tersedia, lanjut fallback */
+  }
   const res = await fetch(`/api/learn?slug=${encodeURIComponent(slug)}`);
   if (!res.ok) throw new Error(`/api/learn?slug=${slug} ${res.status}`);
   return res.json();
@@ -69,7 +78,7 @@ export default function QuizPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetchTrack(slug)
+    fetchQuiz(slug)
       .then((data) => {
         if (cancelled) return;
         setName(data.track?.name || titleCase(slug));
