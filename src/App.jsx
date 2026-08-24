@@ -6,12 +6,12 @@ import ExamplesPage from "./pages/ExamplesPage/index.jsx";
 import ExercisesPage from "./pages/ExercisesPage/index.jsx";
 import QuizPage from "./pages/QuizPage/index.jsx";
 import ChatWidget from "./components/ChatWidget/index.jsx";
-import DashboardPage from "./pages/dashboard/DashboardPage";
-import MyProgressPage from "./pages/dashboard/MyProgressPage";
-import LeaguePage from "./pages/dashboard/LeaguePage";
-import BookmarksPage from "./pages/dashboard/BookmarksPage";
-import CertificatesPage from "./pages/dashboard/CertificatesPage";
-import ProfilePage from "./pages/dashboard/ProfilePage";
+import DashboardPage from "./pages/Dashboard/DashboardPage";
+import MyProgressPage from "./pages/Dashboard/MyProgressPage";
+import LeaguePage from "./pages/Dashboard/LeaguePage";
+import BookmarksPage from "./pages/Dashboard/BookmarksPage";
+import CertificatesPage from "./pages/Dashboard/CertificatesPage";
+import ProfilePage from "./pages/Dashboard/ProfilePage";
 import PlaygroundPage from "./pages/PlaygroundPage/index.jsx";
 
 function TutorialRoute() {
