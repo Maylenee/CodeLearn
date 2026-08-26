@@ -16,7 +16,10 @@ export const onRequestGet = async ({ request, env }) => {
     return json({ error: 'TURSO_DATABASE_URL / TURSO_AUTH_TOKEN belum diset.' }, 500);
   }
 
-  const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
+  const db = createClient({
+    url: String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://'),
+    authToken: env.TURSO_AUTH_TOKEN,
+  });
   try {
     if (slug) return await getTrackDetail(db, slug);
     return await getTracks(db);

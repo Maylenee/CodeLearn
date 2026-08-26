@@ -28,7 +28,8 @@ export const requireDb = (env) => {
   if (!env.TURSO_DATABASE_URL || !env.TURSO_AUTH_TOKEN) {
     throw Object.assign(new Error('TURSO_DATABASE_URL / TURSO_AUTH_TOKEN belum diset.'), { status: 500 });
   }
-  return createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
+  const url = String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://');
+  return createClient({ url, authToken: env.TURSO_AUTH_TOKEN });
 };
 
 export const ulid = () =>

@@ -33,7 +33,7 @@ export const onRequestGet = async ({ request, env }) => {
   }
 
   const db = createClient({
-    url: env.TURSO_DATABASE_URL,
+    url: String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://'),
     authToken: env.TURSO_AUTH_TOKEN,
   });
 
