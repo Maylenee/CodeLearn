@@ -4,7 +4,7 @@
 //      DITAMBAH `sections` (contoh kode nyata per lesson, diekstrak dari content_md)
 //      dan `more` (example_code tiap lesson bila ada).
 // Semua contoh diambil langsung dari DB supaya progres/isi selalu real.
-import { createClient } from '@libsql/client';
+import { createClient } from '../../../_shared/turso.js';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -33,7 +33,7 @@ export const onRequestGet = async ({ request, env }) => {
   }
 
   const db = createClient({
-    url: String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://'),
+    url: env.TURSO_DATABASE_URL,
     authToken: env.TURSO_AUTH_TOKEN,
   });
 

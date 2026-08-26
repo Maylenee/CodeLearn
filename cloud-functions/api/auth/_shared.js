@@ -1,5 +1,5 @@
 // Shared helpers for api/auth endpoints (register / login).
-import { createClient } from '@libsql/client';
+import { createClient } from '../../_shared/turso.js';
 
 const enc = new TextEncoder();
 
@@ -28,8 +28,7 @@ export const requireDb = (env) => {
   if (!env.TURSO_DATABASE_URL || !env.TURSO_AUTH_TOKEN) {
     throw Object.assign(new Error('TURSO_DATABASE_URL / TURSO_AUTH_TOKEN belum diset.'), { status: 500 });
   }
-  const url = String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://');
-  return createClient({ url, authToken: env.TURSO_AUTH_TOKEN });
+  return createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
 };
 
 export const ulid = () =>

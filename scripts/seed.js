@@ -1,7 +1,7 @@
-import { createClient } from '@libsql/client';
+import { createClient } from '../cloud-functions/_shared/turso.js';
 import { EXERCISES } from '../src/data/htmlExercises.js';
 
-const url = String(process.env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://');
+const url = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
 
 if (!url || !authToken) {

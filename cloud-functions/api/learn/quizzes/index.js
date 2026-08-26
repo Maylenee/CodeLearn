@@ -1,6 +1,6 @@
 // EdgeOne Cloud Function — simpan kuis hasil generate LLM ke DB.
 // POST /api/learn/quizzes  body: { trackId, quizzes: [{ question, options:[4], answer_index, explanation }] }
-import { createClient } from "@libsql/client";
+import { createClient } from "../../../_shared/turso.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -27,7 +27,7 @@ export const onRequestPost = async ({ request, env }) => {
   }
 
   const db = createClient({
-    url: String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, "https://"),
+    url: env.TURSO_DATABASE_URL,
     authToken: env.TURSO_AUTH_TOKEN,
   });
   try {

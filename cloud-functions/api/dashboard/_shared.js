@@ -1,5 +1,5 @@
 // Shared helpers for api/dashboard endpoints.
-import { createClient } from '@libsql/client';
+import { createClient } from '../../_shared/turso.js';
 
 export const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -28,8 +28,7 @@ export const requireDb = (env) => {
       status: 500,
     });
   }
-  const url = String(env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://');
-  return createClient({ url, authToken: env.TURSO_AUTH_TOKEN });
+  return createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
 };
 
 export const ulid = () =>

@@ -2,11 +2,11 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
-import { createClient } from '@libsql/client';
+import { createClient } from '../cloud-functions/_shared/turso.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const url = String(process.env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://');
+const url = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
 
 if (!url || !authToken) {

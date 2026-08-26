@@ -3,9 +3,9 @@
 //   track: html | css | javascript | python | sql | java | php
 // Lessons diambil dari section TUTORIAL pada sidebar (id='leftmenuinner'),
 // references diambil dari halaman index reference per track.
-import { createClient } from '@libsql/client';
+import { createClient } from '../cloud-functions/_shared/turso.js';
 
-const url = String(process.env.TURSO_DATABASE_URL).replace(/^libsql:\/\//i, 'https://');
+const url = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
 
 if (!url || !authToken) {
