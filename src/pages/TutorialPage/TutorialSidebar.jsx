@@ -85,7 +85,7 @@ export default function TutorialSidebar({
           {title}
         </p>
       )}
-      <div className="max-h-[480px] overflow-y-auto">
+      <div className="no-scrollbar max-h-[480px] overflow-y-auto">
         {loading
           ? Array.from({ length: 9 }).map((_, i) => <LoadingRow key={i} />)
           : visibleItems.map((item) =>

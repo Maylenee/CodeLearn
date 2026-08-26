@@ -56,7 +56,7 @@ export default function TopicsModal({
           </div>
         </div>
 
-        <div className="px-7 pb-7 max-h-72 overflow-y-auto">
+        <div className="px-7 pb-7 max-h-72 overflow-y-auto no-scrollbar">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {filtered.map((t, i) => (
               <Tile

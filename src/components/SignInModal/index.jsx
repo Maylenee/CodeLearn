@@ -1,5 +1,18 @@
 import { useState } from "react";
 import { FacebookIcon, GithubIcon } from "../SocialIcons";
+import { signInWithPopup } from "firebase/auth";
+import { firebaseAuth, googleProvider } from "../../lib/firebase";
+
+function GoogleIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-4z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.1-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.2 4.2-4 5.6l6.3 5.3C40.9 35.6 44 30.2 44 24c0-1.3-.1-2.7-.4-4z" />
+    </svg>
+  );
+}
 
 async function postJson(path, body) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -21,7 +34,34 @@ export default function SignInModal({
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  const handleGoogle = async () => {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      const cred = await signInWithPopup(firebaseAuth, googleProvider);
+      const idToken = await cred.user.getIdToken();
+      const data = await postJson("/api/auth/google", { idToken });
+      setSuccess(true);
+      setTimeout(() => onLoggedIn(data.user), 700);
+    } catch (err) {
+      const hints = {
+        "auth/configuration-not-found":
+          "Google Sign-In belum diaktifkan. Buka Firebase Console > Authentication > Sign-in method > aktifkan provider Google.",
+        "auth/unauthorized-domain":
+          "Domain ini belum ada di Firebase Console > Authentication > Settings > Authorized domains.",
+        "auth/popup-closed-by-user": "Login dibatalkan.",
+        "auth/popup-blocked": "Popup diblokir browser. Izinkan popup lalu coba lagi.",
+        "auth/operation-not-allowed":
+          "Provider belum diaktifkan di Firebase Console > Authentication > Sign-in method.",
+      };
+      setError(hints[err?.code] || err.message || "Login Google gagal.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -119,9 +159,15 @@ export default function SignInModal({
         )}
 
         <div className="px-6 mt-6 flex items-center justify-center gap-4">
-          <span className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-500">
-            G
-          </span>
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={googleLoading || loading}
+            title="Sign in with Google"
+            className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 disabled:opacity-60"
+          >
+            <GoogleIcon />
+          </button>
           <FacebookIcon size={18} className="text-slate-400 mt-1" />
           <GithubIcon size={18} className="text-slate-400 mt-1" />
         </div>

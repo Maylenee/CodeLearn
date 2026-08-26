@@ -29,22 +29,24 @@ export function buildSidebarItems({
     });
   }
 
+  // Practice selalu lengkap: Examples + Exercises + Quiz untuk setiap topic.
   const linkItems = [
     { label: `${name} Examples`, link: `/learn/${slug}/examples` },
     { label: `${name} Exercises`, link: `/learn/${slug}/exercises` },
     { label: `${name} Quiz`, link: `/learn/${slug}/quiz` },
-  ].filter((it) => {
-    if (it.label.includes("Quiz") && !quizzes.length) return false;
-    if (it.label.includes("Exercises") && !exercises.length) return false;
-    return true;
-  });
+  ];
   if (linkItems.length) {
     items.push({ type: "group", label: `${name} Practice` });
     items.push(...linkItems);
   }
   if (references.length) {
     items.push({ type: "group", label: `${name} References` });
-    items.push(...references.map((r) => ({ label: r.title })));
+    items.push(
+      ...references.map((r) => ({
+        label: r.title,
+        link: `/learn/${slug}/reference${r.slug ? `/${r.slug}` : ""}`,
+      }))
+    );
   }
   items.unshift({
     label: `${name} HOME`,

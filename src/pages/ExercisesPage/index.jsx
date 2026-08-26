@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
-import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
-import { EXERCISES } from "../../data/htmlExercises";
+import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
 import { buildSidebarItems } from "../../sidebar";
 
 async function fetchTrack(slug) {
@@ -49,9 +48,9 @@ export default function ExercisesPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn("[ExercisesPage] fallback ke data statis:", err);
+        console.warn("[ExercisesPage] gagal memuat:", err);
         setLessons([]);
-        setGroups(null);
+        setGroups([]);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -61,13 +60,12 @@ export default function ExercisesPage() {
     };
   }, [slug]);
 
-  const list = groups === null ? EXERCISES : groups;
+  // Semua dari database — tanpa fallback dummy.
+  const list = groups || [];
   const filtered = list.filter((e) => e.name.toLowerCase().includes(query.toLowerCase()));
   const sidebarItems = useMemo(() => {
     if (loading) return [];
-    if (!lessons.length) {
-      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
-    }
+    if (!lessons.length) return [];
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
 

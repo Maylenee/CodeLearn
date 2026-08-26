@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
-import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
+import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
 
 import { buildSidebarItems } from "../../sidebar";
 
@@ -11,13 +11,13 @@ async function fetchExamples(slug) {
   if (!res.ok) throw new Error(`/api/learn/examples?slug=${slug} ${res.status}`);
   return res.json();
 }
+
 import LangTabs from "../TutorialPage/LangTabs";
 import TutorialSidebar from "../TutorialPage/TutorialSidebar";
 import TutorialFooter from "../TutorialPage/TutorialFooter";
 import AdCard from "../TutorialPage/AdCard";
 import VideoAdCard from "../TutorialPage/VideoAdCard";
 import ExampleSection from "./ExampleSection";
-import Pagination from "./Pagination";
 import MoreExamples from "./MoreExamples";
 
 function titleCase(slug) {
@@ -26,8 +26,11 @@ function titleCase(slug) {
 
 export default function ExamplesPage() {
   const { slug = "html" } = useParams();
+  const navigate = useNavigate();
   const [name, setName] = useState(titleCase(slug));
-  const [dbSections, setDbSections] = useState(null);
+  const [sections, setSections] = useState([]);
+  const [more, setMore] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [lessons, setLessons] = useState([]);
   const [exercises, setExercises] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
@@ -37,6 +40,9 @@ export default function ExamplesPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoaded(false);
+    setSections([]);
+    setMore([]);
     fetchExamples(slug)
       .then((data) => {
         if (cancelled) return;
@@ -45,13 +51,13 @@ export default function ExamplesPage() {
         setExercises(data.exercises || []);
         setQuizzes(data.quizzes || []);
         setReferences(data.references || []);
-        // Contoh diambil langsung dari endpoint (sudah diekstrak dari DB).
-        setDbSections(data.sections && data.sections.length ? data.sections : null);
+        setSections(data.sections || []);
+        setMore(data.more || []);
+        setLoaded(true);
       })
       .catch((err) => {
         if (cancelled) return;
-        console.warn("[ExamplesPage] fallback ke data statis:", err);
-        setDbSections(null);
+        console.warn("[ExamplesPage] gagal memuat contoh:", err);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -61,16 +67,32 @@ export default function ExamplesPage() {
     };
   }, [slug]);
 
-  const sections = useMemo(() => dbSections || [], [dbSections]);
-  const more = useMemo(() => (dbSections ? null : []), [dbSections]);
+  // Pola sama dengan LessonPage: payload kode disimpan di sessionStorage,
+  // lalu dibuka di /playground?p=<id> supaya aman dari limit panjang URL.
+  const openExample = useCallback(
+    (item) => {
+      if (!item?.code) return;
+      const id = `pg_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+      try {
+        sessionStorage.setItem(
+          id,
+          JSON.stringify({ code: item.code, lang: item.lang || "html", title: item.title })
+        );
+      } catch {
+        /* sessionStorage tidak tersedia — tetap navigasi */
+      }
+      navigate(`/playground?p=${id}&from=${encodeURIComponent(`/learn/${slug}/examples`)}`);
+    },
+    [navigate, slug]
+  );
 
   const sidebarItems = useMemo(() => {
     if (loading) return [];
-    if (!lessons.length) {
-      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
-    }
+    if (!lessons.length) return [];
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
+
+  const empty = loaded && !sections.length && !more.length;
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans">
@@ -108,15 +130,42 @@ export default function ExamplesPage() {
             <h1 className="text-[28px] font-bold text-slate-900">{name} Examples</h1>
           </div>
 
-          <Pagination />
+          <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
+            In this tutorial you will find lots of {name} examples — at least one example for each
+            topic. Click any example to edit and run it yourself in the editor.
+          </p>
+
+          {loading && (
+            <div className="mt-6 space-y-4" data-testid="examples-loading">
+              {[0, 1, 2].map((i) => (
+                <div key={i}>
+                  <div className="mb-2 h-5 w-40 animate-pulse rounded bg-slate-200" />
+                  <div className="space-y-1.5">
+                    {[0, 1, 2].map((j) => (
+                      <div key={j} className="h-8 animate-pulse rounded-sm bg-slate-100" />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {empty && (
+            <div className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4 text-[15px] text-slate-600">
+              No examples available for this track yet.
+            </div>
+          )}
 
           {sections.map((section) => (
-            <ExampleSection key={section.title} title={section.title} items={section.items} />
+            <ExampleSection
+              key={section.title}
+              title={section.title}
+              items={section.items}
+              onOpen={openExample}
+            />
           ))}
 
-          {more && <MoreExamples items={more} />}
-
-          <Pagination />
+          {!loading && more.length > 0 && <MoreExamples items={more} onOpen={openExample} />}
         </main>
       </div>
 

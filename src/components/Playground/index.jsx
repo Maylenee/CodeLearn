@@ -131,10 +131,16 @@ function OutputView({ output, imageBase64 }) {
 const iconBtn =
   "flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-60";
 
-export default function Playground({ initialCode = "", initialLanguage = "html", title, onBack }) {
+export default function Playground({
+  initialCode = "",
+  initialLanguage = "html",
+  initialDoc = null,
+  title,
+  onBack,
+}) {
   const [code, setCode] = useState(initialCode);
   const [theme, setTheme] = useState("dark");
-  const [output, setOutput] = useState(null);
+  const [output, setOutput] = useState(initialDoc ? { doc: initialDoc } : null);
   const [imageBase64, setImageBase64] = useState(null);
   const [running, setRunning] = useState(false);
 
@@ -143,8 +149,28 @@ export default function Playground({ initialCode = "", initialLanguage = "html",
   useEffect(() => {
     setCode(initialCode);
     setImageBase64(null);
-    setOutput(null);
-  }, [initialCode]);
+    // Preview instan untuk contoh frontend (HTML/CSS/JS) tanpa perlu Run —
+    // sama seperti perilaku editor "Try it Yourself" W3Schools.
+    setOutput(initialDoc ? { doc: initialDoc } : null);
+  }, [initialCode, initialDoc]);
+
+  // Live preview untuk contoh frontend saat kode diedit (debounce ringan),
+  // supaya terasa seperti editor Try-it-Yourself W3Schools.
+  const liveTimer = useRef(null);
+  function handleCodeChange(v) {
+    setCode(v);
+    if (!["html", "css", "js", "javascript"].includes(initialLanguage)) return;
+    if (liveTimer.current) clearTimeout(liveTimer.current);
+    liveTimer.current = setTimeout(() => {
+      const doc =
+        initialLanguage === "css"
+          ? buildDoc({ css: v })
+          : initialLanguage === "js" || initialLanguage === "javascript"
+            ? buildDoc({ js: v })
+            : v;
+      setOutput(doc.trim() ? { doc } : null);
+    }, 350);
+  }
 
   async function runCode() {
     setRunning(true);
@@ -266,7 +292,7 @@ export default function Playground({ initialCode = "", initialLanguage = "html",
             height="100%"
             theme={theme}
             extensions={extFor(initialLanguage)}
-            onChange={setCode}
+            onChange={handleCodeChange}
             className="flex-1 overflow-auto"
           />
         </div>
@@ -274,7 +300,7 @@ export default function Playground({ initialCode = "", initialLanguage = "html",
         {/* Output (sandbox) */}
         <div className="flex min-h-0 min-w-0 flex-col bg-[#0d1117]">
           <div className="border-b bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-slate-300">
-            Output (EdgeOne Sandbox)
+            Result
           </div>
           <div className="flex-1 overflow-auto">
             <OutputView output={output} imageBase64={imageBase64} />

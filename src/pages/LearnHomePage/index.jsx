@@ -1,9 +1,9 @@
-import { Search, Code2, Award, Sparkles, ArrowRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import SectionCard from "../../components/SectionCard";
 import TagMosaic from "../../components/TagMosaic";
 import PillButton from "../../components/PillButton";
-import { LANG_CARDS, SMALL_LANG_CARDS, TAG_COLORS, TAGS } from "../../data/learnHome";
 import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
 import LangTabs from "../TutorialPage/LangTabs";
 import HeroSection from "./HeroSection";
@@ -11,7 +11,93 @@ import BigLangSection from "./BigLangSection";
 import SmallLangCard from "./SmallLangCard";
 import LiveCodeEditor from "../../components/LiveCodeEditor";
 
+// Urutan topic yang tampil sebagai section besar & kartu kecil.
+// Konten (nama/tagline/warna) tetap diambil dari DB via /api/learn;
+// contoh kode demo homepage tidak tersimpan di DB, jadi statis di sini.
+const BIG_SLUGS = ["html", "css", "javascript", "python", "sql"];
+const SMALL_SLUGS = ["php", "jquery", "java", "cpp", "w3-css", "bootstrap"];
+
+const EXAMPLES = {
+  html: [
+    "<!DOCTYPE html>",
+    "<html>",
+    "<body>",
+    "",
+    "<h1>My First Heading</h1>",
+    "<p>My first paragraph.</p>",
+    "",
+    "</body>",
+    "</html>",
+  ],
+  css: [
+    "body {",
+    "  background-color: linen;",
+    "}",
+    "",
+    "h1 {",
+    "  color: maroon;",
+    "  margin-left: 40px;",
+    "}",
+  ],
+  javascript: [
+    "function myFunction(p1, p2) {",
+    "  return p1 * p2;",
+    "}",
+    "",
+    "document.getElementById('demo')",
+    "  .innerHTML =",
+    "  myFunction(4, 3);",
+  ],
+  python: [
+    "if 5 > 2:",
+    "  print('Five is greater than two!')",
+    "",
+    "x = 5",
+    "y = 'John'",
+    "print(x)",
+    "print(y)",
+  ],
+  sql: ["SELECT * FROM Customers", "WHERE Country = 'Mexico';"],
+};
+
+async function fetchTracks() {
+  const res = await fetch("/api/learn");
+  if (!res.ok) throw new Error(`/api/learn ${res.status}`);
+  const data = await res.json();
+  return data.tracks || [];
+}
+
 export default function LearnHomePage() {
+  const [tracks, setTracks] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setTracks(null);
+    setError(null);
+    fetchTracks()
+      .then((t) => {
+        if (!cancelled) setTracks(t);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e?.message || "Gagal memuat topics");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const { big, small, tags } = useMemo(() => {
+    if (!tracks) return { big: [], small: [], tags: [] };
+    const bySlug = new Map(tracks.map((t) => [t.slug, t]));
+    const pick = (slugs) => slugs.map((s) => bySlug.get(s)).filter(Boolean);
+    const b = pick(BIG_SLUGS);
+    const s = pick(SMALL_SLUGS);
+    const used = new Set([...BIG_SLUGS, ...SMALL_SLUGS]);
+    const rest = tracks.filter((t) => !used.has(t.slug));
+    return { big: b, small: s, tags: rest };
+  }, [tracks]);
+
   return (
     <div className="font-sans text-[#1a2233] bg-white">
       <Navbar
@@ -30,20 +116,44 @@ export default function LearnHomePage() {
 
       <HeroSection />
 
-      {LANG_CARDS.map((c, i) => {
-        const next = LANG_CARDS[i + 1] || c;
-        return <BigLangSection key={c.name} card={c} nextBg={next.color} />;
-      })}
+      {/* TOPIC BESAR dari /api/learn */}
+      {!tracks && !error && (
+        <div className="space-y-6 px-6 py-12" data-testid="topics-loading">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-64 animate-pulse rounded-xl bg-slate-100" />
+          ))}
+        </div>
+      )}
 
-      {/* SMALL LANG GRID (PHP/jQuery/Java/C++/W3.CSS/Bootstrap) */}
-      <section className="grid md:grid-cols-2 gap-4 px-4 py-4">
-        {SMALL_LANG_CARDS.map((c) => (
-          <SmallLangCard key={c.name} card={c} />
+      {error && !tracks && (
+        <div className="mx-auto mt-8 max-w-lg rounded-md border border-slate-200 bg-slate-50 p-4 text-center text-[15px] text-slate-600">
+          Gagal memuat topics: {error}
+        </div>
+      )}
+
+      {tracks &&
+        big.map((track, i) => (
+          <BigLangSection
+            key={track.slug}
+            track={track}
+            example={EXAMPLES[track.slug]}
+            nextColor={
+              i + 1 < big.length ? big[i + 1].color : small[0]?.color || "#ffffff"
+            }
+          />
         ))}
-      </section>
 
-      {/* TAG MOSAIC */}
-      <TagMosaic tags={TAGS} colors={TAG_COLORS} />
+      {/* KARTU KECIL dari /api/learn */}
+      {tracks && small.length > 0 && (
+        <section className="grid md:grid-cols-2 gap-4 px-4 py-4">
+          {small.map((track) => (
+            <SmallLangCard key={track.slug} track={track} />
+          ))}
+        </section>
+      )}
+
+      {/* TAG MOSAIC dari track sisanya */}
+      {tracks && tags.length > 0 && <TagMosaic tags={tags} />}
 
       {/* LOGIN / SIGN UP */}
       <SectionCard
@@ -51,7 +161,6 @@ export default function LearnHomePage() {
         title="Log in / Sign Up"
         subtitleClassName="mt-2 text-slate-300 text-sm max-w-lg mx-auto"
         subtitle="Create an account to track your progress, get your own website, and access other features and learning material."
-        button={<PillButton onClick={() => setShowSignUp(true)}>Sign Up for Free</PillButton>}
       >
         <div className="mt-8 grid grid-cols-3 gap-4 max-w-lg mx-auto">
           {["My Profile", "My Website", "My Certificates"].map((label) => (
@@ -80,64 +189,6 @@ export default function LearnHomePage() {
           <PillButton variant="outline" to="/playground">
             Try Backend Editor (Python/PHP/Java/C..)
           </PillButton>
-        </div>
-      </SectionCard>
-
-      {/* SPACES */}
-      <SectionCard
-        bg="bg-[#a7dedb] text-[#1a2233]"
-        title="Web Spaces"
-        subtitleClassName="mt-2 text-sm max-w-lg mx-auto opacity-80"
-        subtitle="If you want to build your own website, check out Web Spaces. No installation required, get your own website up and running in minutes."
-        button={<PillButton>Learn More</PillButton>}
-      >
-        <div className="mt-8 grid md:grid-cols-2 gap-6 max-w-2xl mx-auto text-left">
-          <div className="bg-white rounded-lg p-5 shadow">
-            <div className="h-24 rounded bg-slate-100 mb-3 flex items-center justify-center">
-              <Code2 className="text-slate-400" />
-            </div>
-            <p className="text-xs font-semibold">Editor with live preview</p>
-          </div>
-          <div className="bg-white rounded-lg p-5 shadow flex flex-col justify-between">
-            <p className="text-sm font-semibold">Learn Coding &amp; Build a Site</p>
-            <p className="text-xs opacity-70 mt-2">Combine learning with hands-on building.</p>
-          </div>
-        </div>
-      </SectionCard>
-
-      {/* PLUS USER */}
-      <SectionCard
-        bg="bg-[#1a2233] text-white"
-        title="Become a Plus User"
-        subtitleClassName="mt-2 text-slate-300 text-sm"
-        subtitle="And unlock powerful features"
-        button={<PillButton>Learn More</PillButton>}
-      >
-        <ul className="mt-6 space-y-2 text-sm text-slate-300 inline-block text-left">
-          {[
-            "Ad free version",
-            "Build and host websites",
-            "Unlimited practice tests",
-            "Get certified",
-            "And much more",
-          ].map((f) => (
-            <li key={f} className="flex items-center gap-2">
-              <Sparkles size={14} className="text-emerald-400" /> {f}
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
-
-      {/* TEACHERS */}
-      <SectionCard
-        bg="bg-[#efe7d8] text-[#1a2233]"
-        title="For Teachers"
-        subtitleClassName="mt-2 text-sm opacity-80 max-w-md mx-auto"
-        subtitle="Streamline your teaching with tools to manage classrooms, assign homework, and monitor student progress, all in one place."
-        button={<PillButton>Learn More</PillButton>}
-      >
-        <div className="mt-8 bg-white rounded-lg shadow p-6 max-w-md mx-auto h-32 flex items-center justify-center">
-          <Award className="text-slate-300" size={40} />
         </div>
       </SectionCard>
 
@@ -240,7 +291,7 @@ export default function LearnHomePage() {
           type="button"
           className="mt-8 bg-emerald-500 text-white text-sm font-semibold px-8 py-3 rounded hover:bg-emerald-600 inline-flex items-center gap-2"
         >
-          Get Started <ArrowRight size={16} />
+          Get Started
         </button>
       </SectionCard>
     </div>

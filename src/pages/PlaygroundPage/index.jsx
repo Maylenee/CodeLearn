@@ -26,14 +26,18 @@ export default function PlaygroundPage() {
 
   let initialLanguage = lang;
   let initialCode = code;
+  let initialDoc = null;
   if (!looksHtml && lang === "css") {
     // CSS mentah -> kirim apa adanya, backend yang membungkus jadi dokumen.
     initialLanguage = "css";
     initialCode = code;
+    // Preview instan: bungkus CSS jadi dokumen lengkap di iframe.
+    initialDoc = code.trim() ? buildDoc({ css: code }) : null;
   } else if (!looksHtml && (lang === "js" || lang === "javascript")) {
     // JS mentah -> kirim apa adanya, backend menjalankannya di browser.
     initialLanguage = "js";
     initialCode = code;
+    initialDoc = code.trim() ? buildDoc({ js: code }) : null;
   } else {
     // HTML atau campuran (html+css+js) -> gabungkan jadi satu dokumen utuh.
     const html = lang === "html" ? code : "";
@@ -41,12 +45,14 @@ export default function PlaygroundPage() {
     const js = lang === "js" || lang === "javascript" ? code : "";
     initialLanguage = "html";
     initialCode = buildDoc({ html, css, js });
+    initialDoc = initialCode.trim() ? initialCode : null;
   }
 
   return (
     <Playground
       initialCode={initialCode}
       initialLanguage={lang}
+      initialDoc={initialDoc}
       title={payload.title}
       onBack={() => navigate(from || "/")}
     />

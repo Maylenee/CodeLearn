@@ -3,6 +3,7 @@ import LearnHomePage from "./pages/LearnHomePage/index.jsx";
 import TutorialPage from "./pages/TutorialPage/index.jsx";
 import LessonPage from "./pages/LessonPage/index.jsx";
 import ExamplesPage from "./pages/ExamplesPage/index.jsx";
+import ReferencePage from "./pages/ReferencePage/index.jsx";
 import ExercisesPage from "./pages/ExercisesPage/index.jsx";
 import QuizPage from "./pages/QuizPage/index.jsx";
 import ChatWidget from "./components/ChatWidget/index.jsx";
@@ -27,6 +28,11 @@ function LessonRoute() {
 function ExamplesRoute() {
   const { slug } = useParams();
   return <ExamplesPage key={slug} />;
+}
+
+function ReferenceRoute() {
+  const { slug } = useParams();
+  return <ReferencePage key={slug} />;
 }
 
 function ExercisesRoute() {
@@ -63,6 +69,8 @@ export default function App() {
         <Route path="/learn/:slug/home" element={<TutorialRoute />} />
         <Route path="/learn/:slug/:lessonSlug" element={<LessonRoute />} />
         <Route path="/learn/:slug/examples" element={<ExamplesRoute />} />
+        <Route path="/learn/:slug/reference" element={<ReferenceRoute />} />
+        <Route path="/learn/:slug/reference/:refSlug" element={<ReferenceRoute />} />
         <Route path="/learn/:slug/exercises" element={<ExercisesRoute />} />
         <Route path="/learn/:slug/quiz" element={<QuizRoute />} />
         <Route path="/playground" element={<PlaygroundPage />} />

@@ -1,16 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Search, Bookmark, ArrowLeft, ArrowRight, Play, Check } from "lucide-react";
 import Navbar from "../../components/Navbar";
-import {
-  TOP_NAV,
-  LANG_TABS,
-  SIDEBAR_ITEMS,
-  REFERENCE_LINKS,
-  PROGRESS_FEATURES,
-  EXAMPLE_CODE,
-} from "../../data/htmlTutorial";
-import { useCurrentUser } from "../../auth";
+import { TOP_NAV, LANG_TABS, PROGRESS_FEATURES } from "../../data/htmlTutorial";
+import { openSignIn, useCurrentUser } from "../../auth";
 import { buildSidebarItems } from "../../sidebar";
 
 async function fetchTrack(slug) {
@@ -55,24 +48,9 @@ function exampleLines(lesson) {
   return extractFirstCodeBlock(lesson.content_md);
 }
 
-const FALLBACK_EXAMPLE = {
-  html: EXAMPLE_CODE,
-  css: ["body {", "  background-color: lightblue;", "}"],
-  javascript: ['console.log("Hello, World!");'],
-  python: ['print("Hello, World!")'],
-  sql: ["SELECT * FROM customers;"],
-  java: [
-    "public class Main {",
-    "  public static void main(String[] args) {",
-    '    System.out.println("Hello World");',
-    "  }",
-    "}",
-  ],
-  php: ["<?php", 'echo "Hello World!";', "?>"],
-};
-
 export default function TutorialPage() {
   const { slug = "html" } = useParams();
+  const navigate = useNavigate();
   const fallbackName = useMemo(() => titleCase(slug), [slug]);
   const [track, setTrack] = useState(null);
   const [lessons, setLessons] = useState([]);
@@ -137,9 +115,7 @@ export default function TutorialPage() {
 
   const sidebarItems = useMemo(() => {
     if (loading) return [];
-    if (!lessons.length) {
-      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
-    }
+    if (!lessons.length) return [];
     return buildSidebarItems({
       lessons,
       slug,
@@ -156,15 +132,14 @@ export default function TutorialPage() {
     return withCode ? exampleLines(withCode) : null;
   }, [lessons]);
 
-  const exampleCode = example || FALLBACK_EXAMPLE[slug] || EXAMPLE_CODE;
-  const refLinks = references.length
-    ? references.map((r) => r.title)
-    : slug === "html"
-      ? REFERENCE_LINKS
-      : [];
+  // Semua dari database — tanpa fallback dummy.
+  const exampleCode = example;
+  const firstLesson = lessons.find((l) => l.slug && l.slug !== "home");
+  const refItems = references;
   const firstExercise = exercises.length ? exercises[0].exercises[0] : null;
 
   const openTryIt = () => {
+    if (!exampleCode) return;
     const id = `try-${Date.now()}`;
     try {
       sessionStorage.setItem(
@@ -174,6 +149,9 @@ export default function TutorialPage() {
     } catch {}
     navigate(`/playground?p=${id}&from=/learn/${slug}`);
   };
+
+  const goFirstLesson = () =>
+    navigate(firstLesson ? `/learn/${slug}/${firstLesson.slug}` : `/learn/${slug}`);
 
   return (
     <div className="font-sans text-[#1a2233] bg-white min-h-screen">
@@ -228,6 +206,7 @@ export default function TutorialPage() {
               </p>
               <button
                 type="button"
+                onClick={goFirstLesson}
                 className="mt-4 bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded hover:bg-emerald-600"
               >
                 Learn {name} now »
@@ -243,6 +222,7 @@ export default function TutorialPage() {
               </div>
               <button
                 type="button"
+                onClick={() => navigate("/dashboard/certificates")}
                 className="mt-4 self-start bg-white border border-slate-300 text-sm font-semibold px-4 py-2 rounded hover:bg-slate-50"
               >
                 Get Certified »
@@ -260,25 +240,27 @@ export default function TutorialPage() {
             the browser.
           </p>
 
-          <div className="mt-4 border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-4 py-2 text-xs font-semibold text-slate-500 border-b border-slate-200">
-              Example
+          {exampleCode && (
+            <div className="mt-4 border border-slate-200 rounded-lg overflow-hidden">
+              <div className="px-4 py-2 text-xs font-semibold text-slate-500 border-b border-slate-200">
+                Example
+              </div>
+              <pre className="p-4 text-[13px] font-mono leading-6 text-slate-700 bg-white overflow-x-auto">
+                {exampleCode.map((line, i) => (
+                  <div key={i}>{line || "\u00A0"}</div>
+                ))}
+              </pre>
+              <div className="px-4 pb-4">
+                <button
+                  type="button"
+                  onClick={openTryIt}
+                  className="bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded hover:bg-emerald-600"
+                >
+                  Try it Yourself »
+                </button>
+              </div>
             </div>
-            <pre className="p-4 text-[13px] font-mono leading-6 text-slate-700 bg-white overflow-x-auto">
-              {exampleCode.map((line, i) => (
-                <div key={i}>{line || "\u00A0"}</div>
-              ))}
-            </pre>
-            <div className="px-4 pb-4">
-              <button
-                type="button"
-                onClick={openTryIt}
-                className="bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded hover:bg-emerald-600"
-              >
-                Try it Yourself »
-              </button>
-            </div>
-          </div>
+          )}
           <p className="text-sm text-slate-500 mt-2">
             Click on the "Try it Yourself" button to see how it works.
           </p>
@@ -311,6 +293,7 @@ export default function TutorialPage() {
             </p>
             <button
               type="button"
+              onClick={() => navigate(`/learn/${slug}/exercises`)}
               className="mt-4 bg-emerald-500 text-white text-sm font-semibold px-5 py-2 rounded hover:bg-emerald-600"
             >
               Submit Answer »
@@ -376,6 +359,7 @@ export default function TutorialPage() {
               </ul>
               <button
                 type="button"
+                onClick={openSignIn}
                 className="mt-4 bg-emerald-500 text-white text-sm font-semibold px-5 py-2 rounded hover:bg-emerald-600"
               >
                 Sign Up »
@@ -396,13 +380,14 @@ export default function TutorialPage() {
             language codes, HTTP messages, browser support, and more.
           </p>
           <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
-            {refLinks.map((r) => (
-              <div
-                key={r}
+            {refItems.map((r) => (
+              <Link
+                key={r.id}
+                to={`/learn/${slug}/reference${r.slug ? `/${r.slug}` : ""}`}
                 className="bg-slate-100 text-sm font-medium text-center py-3 rounded hover:bg-slate-200 cursor-pointer"
               >
-                {r}
-              </div>
+                {r.title}
+              </Link>
             ))}
           </div>
 
@@ -419,6 +404,7 @@ export default function TutorialPage() {
               </p>
               <button
                 type="button"
+                onClick={() => navigate("/dashboard/certificates")}
                 className="mt-4 bg-emerald-500 text-white text-sm font-semibold px-5 py-2 rounded hover:bg-emerald-600"
               >
                 Get Certified Today
@@ -451,6 +437,7 @@ export default function TutorialPage() {
             <LearningProgress showBar={false} />
             <button
               type="button"
+              onClick={goFirstLesson}
               className="flex items-center gap-1 bg-emerald-500 text-white text-sm font-semibold px-4 py-1.5 rounded hover:bg-emerald-600"
             >
               Next <ArrowRight size={14} />

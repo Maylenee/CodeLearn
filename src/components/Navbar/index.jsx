@@ -129,6 +129,53 @@ export default function Navbar({
     if (NAV_MODALS[label]) setActiveNav(label);
   };
 
+  // Daftar topic dari database (/api/learn) supaya dropdown selalu lengkap.
+  const [dbTracks, setDbTracks] = useState(null);
+  useEffect(() => {
+    let ok = true;
+    fetch("/api/learn")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => {
+        if (ok) setDbTracks(d.tracks || []);
+      })
+      .catch(() => {});
+    return () => {
+      ok = false;
+    };
+  }, []);
+
+  const isDarkHex = (hex) => {
+    const c = String(hex || "").replace("#", "");
+    if (c.length !== 6) return true;
+    const r = parseInt(c.slice(0, 2), 16);
+    const g = parseInt(c.slice(2, 4), 16);
+    const b = parseInt(c.slice(4, 6), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+  };
+
+  const iconSvgFor = (t) => {
+    const initial = String(t.name || "?").trim().charAt(0).toUpperCase();
+    const color = t.color || "#1a2233";
+    const textFill = isDarkHex(color) ? "#ffffff" : "#1a2233";
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">' +
+      `<rect width="40" height="40" rx="8" fill="${color}"/>` +
+      `<text x="20" y="27" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="${textFill}" text-anchor="middle">${initial}</text>` +
+      "</svg>"
+    );
+  };
+
+  // Item dropdown: pakai data DB kalau tersedia, kalau tidak fallback statis.
+  const itemsForModal = (label) => {
+    if (label === "Certificates" || !dbTracks) return NAV_MODALS[label].items;
+    return dbTracks.map((t) => ({
+      name: t.name,
+      slug: t.slug,
+      desc: t.tagline || "",
+      svg: iconSvgFor(t),
+    }));
+  };
+
   const handleLoggedIn = (u) => {
     setUser(u);
     try {
@@ -163,6 +210,15 @@ export default function Navbar({
   };
 
   const modal = activeNav ? NAV_MODALS[activeNav] : null;
+
+  // Tujuan redirect tiap topic mengikuti jenis menu nav-nya, sama dengan
+  // yang ada di sidebar: Tutorials -> tutorial, References -> halaman
+  // reference, Exercises -> halaman exercises.
+  const destFor = (navLabel, slug) => {
+    if (navLabel === "References") return `/learn/${slug}/reference`;
+    if (navLabel === "Exercises") return `/learn/${slug}/exercises`;
+    return `/learn/${slug}`;
+  };
 
   const renderRight = () => {
     const signInActive = activeRight === "Sign In";
@@ -248,9 +304,9 @@ export default function Navbar({
         <TopicsModal
           title={activeTopic ? `${activeTopic} ${modal.title}` : modal.title}
           sectionLabel={modal.sectionLabel}
-          items={modal.items.map((item) => ({
+          items={itemsForModal(activeNav).map((item) => ({
             ...item,
-            href: item.href || `/learn/${topicSlug(item.name)}`,
+            href: destFor(activeNav, item.slug || topicSlug(item.name)),
           }))}
           activeName={activeTopic}
           hero={
@@ -258,7 +314,7 @@ export default function Navbar({
               {activeTopic ? (
                 <MainCard
                   topic={activeTopic}
-                  href={`/learn/${topicSlug(activeTopic)}`}
+                  href={destFor(activeNav, topicSlug(activeTopic))}
                   onClose={() => setActiveNav(null)}
                   {...modal.mainCard(activeTopic)}
                 />

@@ -74,7 +74,7 @@ export default function LiveCodeEditor() {
   const srcDoc = useMemo(() => buildDoc({ html: frontendCode }), [frontendCode]);
 
   return (
-    <div className="mt-8 overflow-hidden rounded-lg bg-[#1a2233] shadow-xl">
+    <div className="mt-8 overflow-hidden rounded-lg bg-[#1a2233] shadow-xl text-left">
       <MacBar url="www.devacademy.com/tryit/" />
       <div className="flex text-xs">
         <button

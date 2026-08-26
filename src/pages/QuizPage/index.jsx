@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
-import { TOP_NAV, LANG_TABS, SIDEBAR_ITEMS } from "../../data/htmlTutorial";
+import { TOP_NAV, LANG_TABS } from "../../data/htmlTutorial";
 import { buildSidebarItems } from "../../sidebar";
 
 async function fetchQuiz(slug) {
@@ -109,9 +109,7 @@ export default function QuizPage() {
   const finished = started && answered > 0 && answered === count;
   const sidebarItems = useMemo(() => {
     if (loading) return [];
-    if (!lessons.length) {
-      return slug === "html" ? SIDEBAR_ITEMS : [{ type: "group", label: `${name} Tutorial` }];
-    }
+    if (!lessons.length) return [];
     return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references });
   }, [lessons, slug, name, quizzes, exercises, references, loading]);
 
