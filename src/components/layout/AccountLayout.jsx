@@ -1,4 +1,4 @@
-import Navbar from "./Navbar";
+import Navbar from "../Navbar";
 import { NavLink } from "react-router-dom";
 import {
   DashboardIcon,
@@ -7,7 +7,7 @@ import {
   BookmarkIcon,
   CertificateIcon,
   ProfileIcon,
-} from "./icons";
+} from "../icons";
 
 const NAV = [
   { label: "Dashboard", to: "/dashboard", Icon: DashboardIcon },

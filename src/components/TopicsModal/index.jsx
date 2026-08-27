@@ -57,16 +57,22 @@ export default function TopicsModal({
         </div>
 
         <div className="px-7 pb-7 max-h-72 overflow-y-auto no-scrollbar">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {filtered.map((t, i) => (
-              <Tile
-                key={t.name}
-                {...t}
-                active={Boolean(activeName) && t.name === activeName}
-                onClose={onClose}
-              />
-            ))}
-          </div>
+          {filtered.length === 0 ? (
+            <p className="text-center text-[14px] text-slate-400 py-8">
+              Memuat topik…
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {filtered.map((t, i) => (
+                <Tile
+                  key={t.name}
+                  {...t}
+                  active={Boolean(activeName) && t.name === activeName}
+                  onClose={onClose}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

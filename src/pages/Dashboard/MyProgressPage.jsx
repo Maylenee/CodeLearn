@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import AccountLayout from "../../components/AccountLayout";
+import AccountLayout from "../../components/layout/AccountLayout";
 async function fetchMyProgress(userId) {
   const res = await fetch(`/api/dashboard/my-progress?userId=${encodeURIComponent(userId)}`);
   if (!res.ok) throw new Error(`/api/dashboard/my-progress ${res.status}`);
   return res.json();
 }
-import { LangLogo } from "../../components/icons";
+import { TrackIcon } from "../../components/common/TrackIcon";
 
 function SpiderWebIllustration() {
   return (
@@ -136,7 +136,7 @@ export default function MyProgressPage() {
           {tracks.map((t) => (
             <div key={t.trackId} className="bg-white rounded-lg border border-slate-200 p-5">
               <div className="flex items-center gap-3 mb-3">
-                <LangLogo name={t.name} className="w-10 h-10 shrink-0" />
+                <TrackIcon slug={t.slug} name={t.name} color={t.color} size={40} className="shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-[16px] font-bold text-slate-900 truncate">{t.name}</p>
                   <p className="text-[12px] text-slate-500">{t.percent}% complete</p>

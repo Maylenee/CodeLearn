@@ -74,15 +74,36 @@ export const onRequestGet = async ({ request, env }) => {
          (SELECT COUNT(*) FROM lessons l WHERE l.track_id = t.id) AS totalLessons,
          (SELECT COUNT(*) FROM progress p
             WHERE p.track_id = t.id AND p.user_id = ? AND p.kind='lesson' AND p.status='completed'
-         ) AS completedLessons
+         ) AS completedLessons,
+         (SELECT COUNT(*) FROM exercises e WHERE e.track_id = t.id) AS totalExercises,
+         (SELECT COUNT(*) FROM progress p
+            WHERE p.track_id = t.id AND p.user_id = ? AND p.kind='exercise' AND p.status='completed'
+         ) AS completedExercises,
+         (SELECT COUNT(*) FROM quizzes q WHERE q.track_id = t.id) AS totalQuizzes,
+         (SELECT COUNT(*) FROM progress p
+            WHERE p.track_id = t.id AND p.user_id = ? AND p.kind='quiz' AND p.status='completed'
+         ) AS completedQuizzes,
+         (SELECT l.title FROM lessons l
+            WHERE l.track_id = t.id
+            AND l.id NOT IN (
+              SELECT p.lesson_id FROM progress p
+              WHERE p.track_id = t.id AND p.user_id = ? AND p.kind='lesson' AND p.status='completed'
+            )
+            ORDER BY l.sort_order LIMIT 1
+         ) AS nextLesson
        FROM tracks t
        ORDER BY (completedLessons > 0) DESC, t.sort_order`,
-      [userId]
+      [userId, userId, userId, userId]
     );
 
     const learning = tracks.map((t) => {
-      const total = Number(t.totalLessons) || 0;
-      const done = Number(t.completedLessons) || 0;
+      const totalLessons = Number(t.totalLessons) || 0;
+      const completedLessons = Number(t.completedLessons) || 0;
+      const totalExercises = Number(t.totalExercises) || 0;
+      const completedExercises = Number(t.completedExercises) || 0;
+      const totalQuizzes = Number(t.totalQuizzes) || 0;
+      const completedQuizzes = Number(t.completedQuizzes) || 0;
+      const pct = (done, total) => (total ? Math.round((done / total) * 100) : 0);
       return {
         trackId: t.trackId,
         slug: t.slug,
@@ -90,9 +111,17 @@ export const onRequestGet = async ({ request, env }) => {
         color: t.color,
         iconSvg: t.icon_svg,
         tagline: t.tagline,
-        completedLessons: done,
-        totalLessons: total,
-        percent: total ? Math.round((done / total) * 100) : 0,
+        completedLessons,
+        totalLessons,
+        completedExercises,
+        totalExercises,
+        completedQuizzes,
+        totalQuizzes,
+        nextLesson: t.nextLesson || null,
+        coursePct: pct(completedLessons, totalLessons),
+        exercisesPct: pct(completedExercises, totalExercises),
+        examPct: pct(completedQuizzes, totalQuizzes),
+        percent: pct(completedLessons, totalLessons),
       };
     });
 
@@ -120,6 +149,22 @@ export const onRequestGet = async ({ request, env }) => {
         fullName: user.full_name,
         email: user.email,
         avatarUrl: user.avatar_url,
+        nickname: user.nickname,
+        avatarStyle: user.avatar_style,
+        avatarItems: (() => {
+          try {
+            return user.avatar_items ? JSON.parse(user.avatar_items) : [];
+          } catch {
+            return [];
+          }
+        })(),
+        avatarEquipped: (() => {
+          try {
+            return user.avatar_equipped ? JSON.parse(user.avatar_equipped) : [];
+          } catch {
+            return [];
+          }
+        })(),
         displayName: displayName(user),
       },
       stats: {

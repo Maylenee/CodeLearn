@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import AccountLayout from "../../components/AccountLayout";
+import AccountLayout from "../../components/layout/AccountLayout";
 async function fetchDashboard(userId) {
   const res = await fetch(`/api/dashboard?userId=${encodeURIComponent(userId)}`);
   if (!res.ok) throw new Error(`/api/dashboard ${res.status}`);
   return res.json();
 }
-import { LangLogo } from "../../components/icons";
+import { TrackIcon } from "../../components/common/TrackIcon";
+import { Avatar } from "../../components/avatar/Avatar";
+import { AVATAR_BASES } from "../../components/avatar/avatars";
+import { broadcastAuth } from "../../auth";
+import { BookOpen, PenTool, Puzzle, GraduationCap, BarChart2, ChevronRight, RotateCcw } from "lucide-react";
 
 const WD = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -52,17 +56,27 @@ function StatChip({ value, label }) {
   );
 }
 
-function AvatarCard() {
+function AvatarCard({ user, onChangeStyle }) {
+  const style = user?.avatarStyle || "cat";
+  const url = user?.avatarUrl || null;
   return (
-    <div className="bg-white rounded-lg border border-slate-200 flex flex-col items-center justify-end p-6 relative overflow-hidden min-h-[290px]">
-      <span className="absolute top-5 right-5 w-3 h-3 rounded-full bg-yellow-300" />
-      <div className="flex-1 flex items-center justify-center w-full">
-        <span className="text-8xl blur-sm select-none">🦊</span>
+    <div className="bg-white rounded-lg border border-slate-200 p-6 flex flex-col items-center">
+      <Avatar style={style} url={url} size={120} />
+      <p className="mt-3 text-[15px] font-semibold text-slate-800">Your Avatar</p>
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        {AVATAR_BASES.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => onChangeStyle(b.id)}
+            className={`rounded-full p-0.5 transition ${
+              style === b.id && !url ? "ring-2 ring-green-500" : "ring-1 ring-slate-200 hover:ring-slate-300"
+            }`}
+          >
+            <Avatar style={b.id} size={36} />
+          </button>
+        ))}
       </div>
-      <button className="bg-green-600 hover:bg-green-700 text-white text-[14px] font-semibold px-6 py-2.5 rounded-md mb-3">
-        Get your avatar
-      </button>
-      <span className="h-3 w-24 bg-slate-100 rounded blur-[2px]" />
     </div>
   );
 }
@@ -135,8 +149,62 @@ function WeeklyLeagueCard({ weeklyXp = 0 }) {
   );
 }
 
-function MyLearningCard({ learning = [] }) {
-  if (!learning.length) {
+function CircularProgress({ percent = 0, size = 44 }) {
+  const stroke = 5;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#E5E7EB" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#22C55E"
+          strokeWidth={stroke}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-slate-700">
+        {percent}%
+      </span>
+    </div>
+  );
+}
+
+function StatCard({ icon: Icon, title, percent, area }) {
+  return (
+    <div
+      style={{ gridArea: area }}
+      className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 hover:border-slate-300 hover:shadow-sm transition"
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <Icon className="w-5 h-5 text-slate-700 shrink-0" strokeWidth={1.75} />
+        <span className="font-semibold text-slate-800 truncate">{title}</span>
+      </div>
+      <CircularProgress percent={percent} size={44} />
+    </div>
+  );
+}
+
+function MyLearningCard({ learning = [], user }) {
+  const [selectedSlug, setSelectedSlug] = useState(
+    learning.find((t) => t.slug === "accessibility")?.slug ||
+      learning.find((t) => t.percent > 0)?.slug ||
+      learning[0]?.slug ||
+      null
+  );
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const selected = learning.find((t) => t.slug === selectedSlug) || learning[0];
+
+  if (!selected) {
     return (
       <div className="bg-white rounded-lg border border-slate-200 p-8">
         <h2 className="text-[20px] font-bold text-slate-900 mb-5">My Learning</h2>
@@ -158,35 +226,97 @@ function MyLearningCard({ learning = [] }) {
     );
   }
 
+  const nextLesson = selected.nextLesson
+    ? selected.nextLesson
+    : selected.percent >= 100
+      ? "Completed"
+      : "Get started";
+
+  const isStarted = selected.completedLessons > 0;
+  const isCompleted = selected.percent >= 100;
+
   return (
-    <div className="bg-white rounded-lg border border-slate-200 p-8">
-      <h2 className="text-[20px] font-bold text-slate-900 mb-5">My Learning</h2>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {learning.map((t) => (
-          <Link
-            key={t.trackId}
-            to={`/learn/${t.slug}`}
-            className="border border-slate-200 rounded-lg px-5 py-4 flex items-center gap-4 hover:border-green-400 transition-colors"
+    <section className="w-full max-w-5xl mx-auto rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+      <h2 className="text-xl font-bold text-slate-900 mb-6">My Learning</h2>
+
+      <div
+        className="grid gap-4"
+        style={{
+          gridTemplateColumns: "280px 1fr 1fr",
+          gridTemplateRows: "auto auto auto",
+          gridTemplateAreas: `
+            "lang tutorial tutorial"
+            "lang ex       ch"
+            "lang course   test"
+          `,
+        }}
+      >
+        {/* Left: language card, spans full height */}
+        <div
+          style={{ gridArea: "lang" }}
+          className="rounded-xl border border-slate-200 flex flex-col items-center justify-center py-8 px-6 text-center"
+        >
+          <TrackIcon slug={selected.slug} name={selected.name} color={selected.color} size={56} className="mb-4" />
+          <h3 className="text-2xl font-bold text-slate-900">{selected.name}</h3>
+          <button
+            onClick={() => setPickerOpen(true)}
+            className="text-green-600 font-medium text-sm mt-1 hover:underline"
           >
-            <LangLogo name={t.name} className="w-12 h-12 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-bold text-slate-900 truncate">{t.name}</p>
-              <div className="flex items-center gap-2 mt-1.5">
-                <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-1.5 bg-green-500 rounded-full"
-                    style={{ width: `${t.percent}%` }}
-                  />
-                </div>
-                <span className="text-[12px] text-slate-500 whitespace-nowrap">
-                  {t.completedLessons}/{t.totalLessons} · {t.percent}%
-                </span>
-              </div>
+            Change
+          </button>
+          <div className="flex items-center gap-1.5 text-slate-500 text-sm mt-3">
+            <BarChart2 className="w-4 h-4" strokeWidth={1.75} />
+            <span>Beginner level</span>
+          </div>
+        </div>
+
+        {/* Featured tutorial card, spans both right columns */}
+        <div
+          style={{ gridArea: "tutorial" }}
+          className="flex items-center justify-between rounded-xl border-2 border-green-500 bg-white px-5 py-4"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-md bg-green-50 flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
             </div>
-          </Link>
-        ))}
+            <div className="min-w-0">
+              <div className="font-semibold text-slate-900 truncate">{selected.name} Tutorial</div>
+              <div className="text-sm text-slate-500 truncate">Next up: {nextLesson}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 shrink-0">
+            <CircularProgress percent={selected.coursePct || 0} size={44} />
+            <Link
+              to={`/learn/${selected.slug}`}
+              className={`flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-5 py-2.5 rounded-md transition ${
+                isCompleted ? "bg-slate-100 text-slate-500 cursor-default hover:bg-slate-100" : ""
+              }`}
+            >
+              {isCompleted ? "Completed" : isStarted ? "Continue" : "Start"}
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
+        {/* 2x2 stat cells */}
+        <StatCard icon={PenTool} title="Exercises" percent={selected.exercisesPct || 0} area="ex" />
+        <StatCard icon={Puzzle} title="Challenges" percent={0} area="ch" />
+        <StatCard icon={GraduationCap} title="Course" percent={selected.coursePct || 0} area="course" />
+        <StatCard icon={BarChart2} title="Test & Exam" percent={selected.examPct || 0} area="test" />
       </div>
-    </div>
+
+      {pickerOpen && (
+        <TopicPicker
+          tracks={learning}
+          current={selectedSlug}
+          onSelect={(slug) => {
+            setSelectedSlug(slug);
+            setPickerOpen(false);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+    </section>
   );
 }
 
@@ -225,6 +355,28 @@ export default function DashboardPage() {
 
   const firstName = data?.user?.firstName || user?.first_name || "";
   const stats = data?.stats;
+
+  const changeStyle = async (id) => {
+    if (!userId) return;
+    try {
+      await fetch("/api/dashboard/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, avatarStyle: id, avatarUrl: null }),
+      });
+      setData((d) => ({ ...d, user: { ...d.user, avatarStyle: id, avatarUrl: null } }));
+      // Siarkan ke seluruh komponen (navbar, dll) agar avatar ikut berubah
+      // secara realtime tanpa refresh.
+      try {
+        const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+        localStorage.setItem(
+          "codelearn_user",
+          JSON.stringify({ ...stored, avatarStyle: id, avatarUrl: null })
+        );
+      } catch {}
+      broadcastAuth();
+    } catch {}
+  };
   const learning = data?.learning || [];
   const weeklyXp = data?.counts ? Math.min(50, stats?.total_xp || 0) : 0;
 
@@ -263,7 +415,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-        <AvatarCard />
+        <AvatarCard user={data?.user} onChangeStyle={changeStyle} />
         <StreakCard
           streakCurrent={stats?.streak_current ?? 0}
           streakWeek={data?.streakWeek || []}
@@ -272,7 +424,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="mb-6">
-        <MyLearningCard learning={learning} />
+        <MyLearningCard learning={learning} user={data?.user} />
       </div>
 
       <CodingWorkspaceCard />

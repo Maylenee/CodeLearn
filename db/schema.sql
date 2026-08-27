@@ -14,6 +14,13 @@ CREATE TABLE IF NOT EXISTS users (
   first_name    TEXT,
   last_name     TEXT,
   full_name     TEXT,                          -- nama lengkap utk sertifikat
+  nickname      TEXT UNIQUE,                    -- CodeLearn nickname (unik antar user)
+  avatar_style  TEXT,                           -- creative | casual | professional
+  topics_of_interest TEXT,                     -- JSON array id topik pilihan
+  league_name   TEXT UNIQUE,                    -- nama league unik per user
+  league_tier   INTEGER NOT NULL DEFAULT 0,     -- 0=Wood, naik tiap promosi
+  avatar_items    TEXT,                         -- JSON array id kosmetik avatar yg sudah diklaim
+  avatar_equipped TEXT,                         -- JSON array id kosmetik yg dipakai
   avatar_url    TEXT,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))

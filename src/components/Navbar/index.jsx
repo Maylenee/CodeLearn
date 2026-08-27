@@ -4,14 +4,12 @@ import { ChevronDown } from "lucide-react";
 import TopicsModal from "../TopicsModal";
 import MainCard from "../TopicsModal/MainCard";
 import CertifyCard from "../TopicsModal/CertifyCard";
+import { TrackIcon } from "../common/TrackIcon";
+import { Avatar } from "../avatar/Avatar";
 import SignInModal from "../SignInModal";
 import SignUpModal from "../SignUpModal";
 import AccountDropdownModal from "../AccountDropdownModal";
-import { MORE_TUTORIALS } from "../../data/moreTutorials";
-import { REFERENCE_ITEMS } from "../../data/references";
-import { EXERCISE_ITEMS } from "../../data/exercises";
-import { broadcastAuth, OPEN_SIGNIN_EVENT } from "../../auth";
-import { CERTIFICATE_ITEMS } from "../../data/certificates";
+import { broadcastAuth, OPEN_SIGNIN_EVENT, AUTH_EVENT } from "../../auth";
 import Logo from "../Logo";
 
 const TOPIC_SLUG_MAP = {
@@ -49,8 +47,7 @@ function topicSlug(label) {
 const NAV_MODALS = {
   Tutorials: {
     title: "Tutorial",
-    sectionLabel: "MORE TUTORIALS:",
-    items: MORE_TUTORIALS,
+    sectionLabel: "ALL TUTORIALS:",
     mainCard: (topic) => ({
       heading: `${topic} Tutorial`,
       subtitle: `Learn ${topic} with our tutorial. Free, and easy to follow`,
@@ -64,7 +61,6 @@ const NAV_MODALS = {
         <Logo className="h-4 w-auto" /> REFERENCES:
       </span>
     ),
-    items: REFERENCE_ITEMS,
     mainCard: (topic) => ({
       heading: `${topic} References`,
       subtitle: `Complete for ${topic}`,
@@ -73,8 +69,7 @@ const NAV_MODALS = {
   },
   Exercises: {
     title: "Exercises",
-    sectionLabel: "MORE EXERCISES:",
-    items: EXERCISE_ITEMS,
+    sectionLabel: "ALL EXERCISES:",
     mainCard: (topic) => ({
       heading: `${topic} Exercises`,
       subtitle: `Practice ${topic} with our exercises. Free, and easy to follow`,
@@ -88,7 +83,6 @@ const NAV_MODALS = {
         <Logo className="h-4 w-auto" /> CERTIFICATES:
       </span>
     ),
-    items: CERTIFICATE_ITEMS,
     mainCard: (topic) => ({
       heading: `${topic} Certificate`,
       subtitle: `Get certified for ${topic}. Includes a professional study kit`,
@@ -117,7 +111,48 @@ export default function Navbar({
       return null;
     }
   });
+  const [avatarStyle, setAvatarStyle] = useState("cat");
+  const [avatarUrl, setAvatarUrl] = useState(null);
   const navigate = useNavigate();
+
+  // Ambil avatar (style hewan / foto kustom) dari DB agar sinkron dengan
+  // perubahan di Dashboard maupun Profile.
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    const load = () =>
+      fetch(`/api/dashboard/profile?userId=${encodeURIComponent(user.id)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (alive && d?.user) {
+            setAvatarStyle(d.user.avatarStyle || "cat");
+            setAvatarUrl(d.user.avatarUrl || null);
+          }
+        })
+        .catch(() => {});
+    load();
+    const onAuth = () => load();
+    const onStorage = (e) => {
+      if (!e.key || e.key === "codelearn_user") load();
+    };
+    window.addEventListener(AUTH_EVENT, onAuth);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      alive = false;
+      window.removeEventListener(AUTH_EVENT, onAuth);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [user?.id]);
+
+  const refreshUser = () => {
+    try {
+      setUser(JSON.parse(localStorage.getItem("codelearn_user") || "null"));
+    } catch {}
+  };
+  useEffect(() => {
+    window.addEventListener(AUTH_EVENT, refreshUser);
+    return () => window.removeEventListener(AUTH_EVENT, refreshUser);
+  }, []);
 
   useEffect(() => {
     const onOpen = () => setShowSignIn(true);
@@ -144,35 +179,16 @@ export default function Navbar({
     };
   }, []);
 
-  const isDarkHex = (hex) => {
-    const c = String(hex || "").replace("#", "");
-    if (c.length !== 6) return true;
-    const r = parseInt(c.slice(0, 2), 16);
-    const g = parseInt(c.slice(2, 4), 16);
-    const b = parseInt(c.slice(4, 6), 16);
-    return 0.299 * r + 0.587 * g + 0.114 * b < 140;
-  };
-
-  const iconSvgFor = (t) => {
-    const initial = String(t.name || "?").trim().charAt(0).toUpperCase();
-    const color = t.color || "#1a2233";
-    const textFill = isDarkHex(color) ? "#ffffff" : "#1a2233";
-    return (
-      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">' +
-      `<rect width="40" height="40" rx="8" fill="${color}"/>` +
-      `<text x="20" y="27" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="${textFill}" text-anchor="middle">${initial}</text>` +
-      "</svg>"
-    );
-  };
-
-  // Item dropdown: pakai data DB kalau tersedia, kalau tidak fallback statis.
+  // Item dropdown: SELALU dari database (/api/learn). Tanpa fallback dummy —
+  // bila DB belum ter-load, kembalikan array kosong (modal menampilkan
+  // state loading), bukan daftar statis.
   const itemsForModal = (label) => {
-    if (label === "Certificates" || !dbTracks) return NAV_MODALS[label].items;
+    if (!dbTracks || !dbTracks.length) return [];
     return dbTracks.map((t) => ({
       name: t.name,
       slug: t.slug,
       desc: t.tagline || "",
-      svg: iconSvgFor(t),
+      icon: <TrackIcon slug={t.slug} name={t.name} color={t.color} size={36} />,
     }));
   };
 
@@ -217,12 +233,12 @@ export default function Navbar({
   const destFor = (navLabel, slug) => {
     if (navLabel === "References") return `/learn/${slug}/reference`;
     if (navLabel === "Exercises") return `/learn/${slug}/exercises`;
+    if (navLabel === "Certificates") return `/learn/${slug}`;
     return `/learn/${slug}`;
   };
 
   const renderRight = () => {
     const signInActive = activeRight === "Sign In";
-    const initial = (user?.first_name || user?.email || "?").trim().charAt(0).toUpperCase();
     return (
       <div className="flex items-center gap-4">
         {right
@@ -245,10 +261,10 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setAccountOpen((v) => !v)}
-              className="w-9 h-9 rounded-full bg-emerald-500 text-white font-semibold flex items-center justify-center hover:bg-emerald-600"
+              className="w-9 h-9 rounded-full overflow-hidden hover:opacity-90"
               title="Account"
             >
-              {initial}
+              <Avatar style={avatarStyle} url={avatarUrl} size={36} />
             </button>
             {accountOpen && (
               <div className="absolute right-0 top-12 z-50">

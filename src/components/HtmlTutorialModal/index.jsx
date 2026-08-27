@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LangLogo } from "../icons";
+import { TrackIcon } from "../common/TrackIcon";
 
 /**
  * Recreation of the W3Schools "HTML Tutorial" mega-menu modal.
@@ -18,7 +18,7 @@ const MORE_TUTORIALS = [
 ];
 
 function TutorialIcon({ name }) {
-  return <LangLogo name={name} size={36} />;
+  return <TrackIcon name={name} size={36} />;
 }
 
 function MainCard() {

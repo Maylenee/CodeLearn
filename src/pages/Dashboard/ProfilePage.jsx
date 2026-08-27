@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
-import AccountLayout from "../../components/AccountLayout";
-import { ProfileIcon } from "../../components/icons";
+import AccountLayout from "../../components/layout/AccountLayout";
+import { Avatar } from "../../components/avatar/Avatar";
+import { AVATAR_BASES } from "../../components/avatar/avatars";
+import { broadcastAuth } from "../../auth";
+
 async function postJson(path, body, method = "POST") {
   const res = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
@@ -24,14 +27,15 @@ async function updateProfile(payload) {
 function Toggle({ checked, onChange }) {
   return (
     <button
+      type="button"
       onClick={() => onChange(!checked)}
-      className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${
+      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
         checked ? "bg-green-500" : "bg-slate-300"
       }`}
     >
       <span
-        className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-          checked ? "translate-x-4" : "translate-x-0.5"
+        className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+          checked ? "translate-x-5" : "translate-x-0"
         }`}
       />
     </button>
@@ -51,6 +55,102 @@ function Field({ label, required, children, hint }) {
   );
 }
 
+function AvatarEditor({ open, initialStyle, initialUrl, onClose, onSave }) {
+  const [style, setStyle] = useState(initialStyle || "cat");
+  const [url, setUrl] = useState(initialUrl || null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setStyle(initialStyle || "cat");
+      setUrl(initialUrl || null);
+    }
+  }, [open, initialStyle, initialUrl]);
+
+  if (!open) return null;
+
+  const pickAnimal = (id) => {
+    setStyle(id);
+    setUrl(null);
+  };
+
+  const onFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setUrl(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await onSave({ avatarStyle: style, avatarUrl: url });
+      onClose();
+    } catch (err) {
+      alert(err.message || "Gagal menyimpan avatar.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md p-6">
+        <h3 className="text-lg font-bold text-slate-900 mb-4">Ubah avatar</h3>
+
+        <div className="flex justify-center mb-4">
+          <Avatar style={style} url={url} size={96} />
+        </div>
+
+        <p className="text-[13px] font-semibold text-slate-700 mb-2">Pilih hewan</p>
+        <div className="flex flex-wrap gap-3 mb-5">
+          {AVATAR_BASES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => pickAnimal(b.id)}
+              className={`rounded-full p-0.5 transition ${
+                style === b.id && !url ? "ring-2 ring-green-500" : "ring-1 ring-slate-200 hover:ring-slate-300"
+              }`}
+            >
+              <Avatar style={b.id} size={44} />
+            </button>
+          ))}
+        </div>
+
+        <label className="block text-[13px] font-semibold text-slate-700 mb-2">
+          Atau unggah gambar
+        </label>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={onFile}
+          className="block w-full text-[13px] text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-slate-700 mb-5"
+        />
+
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-md text-[14px] font-medium text-slate-600 hover:bg-slate-100"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={busy}
+            className="bg-green-600 hover:bg-green-700 disabled:bg-slate-300 text-white font-semibold text-[14px] px-5 py-2 rounded-md"
+          >
+            {busy ? "Menyimpan…" : "Simpan"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const [userId] = useState(() => {
     try {
@@ -65,7 +165,15 @@ export default function ProfilePage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [avatarStyle, setAvatarStyle] = useState("cat");
+  const [avatarUrl, setAvatarUrl] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+
+  const profileLink = nickname
+    ? `https://www.codelearn.dev/u/${encodeURIComponent(nickname)}`
+    : "https://www.codelearn.dev/u/";
 
   useEffect(() => {
     if (!userId) return;
@@ -73,9 +181,16 @@ export default function ProfilePage() {
     fetchProfile(userId)
       .then((d) => {
         if (!alive || !d.user) return;
-        setFirstName(d.user.firstName || "");
-        setLastName(d.user.lastName || "");
-        setEmail(d.user.email || "");
+        const u = d.user;
+        setFirstName(u.firstName || "");
+        setLastName(u.lastName || "");
+        setEmail(u.email || "");
+        setNickname(u.nickname || "");
+        setAvatarStyle(u.avatarStyle || "cat");
+        setAvatarUrl(u.avatarUrl || null);
+        setShowProfile(!!u.showProfile);
+        setShowCerts(!!u.showCerts);
+        setShowSpaces(!!u.showSpaces);
       })
       .catch(() => {});
     return () => {
@@ -83,13 +198,21 @@ export default function ProfilePage() {
     };
   }, [userId]);
 
+  const syncStored = (patch) => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+      localStorage.setItem("codelearn_user", JSON.stringify({ ...stored, ...patch }));
+    } catch {}
+    broadcastAuth();
+  };
+
   const handleSave = async () => {
     if (!userId) return;
     setSaving(true);
     try {
-      const user = await updateProfile({ userId, firstName, lastName });
-      const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
-      localStorage.setItem("codelearn_user", JSON.stringify({ ...stored, ...user }));
+      const user = await updateProfile({ userId, firstName, lastName, nickname });
+      setNickname(user.nickname || nickname);
+      syncStored(user);
     } catch (e) {
       alert(e.message || "Gagal menyimpan.");
     } finally {
@@ -97,44 +220,47 @@ export default function ProfilePage() {
     }
   };
 
+  const handleToggle = async (key, value, setter) => {
+    setter(value);
+    if (!userId) return;
+    try {
+      await updateProfile({ userId, [key]: value });
+    } catch (e) {
+      alert(e.message || "Gagal menyimpan pengaturan.");
+      setter(!value);
+    }
+  };
+
+  const handleAvatarSave = async ({ avatarStyle: s, avatarUrl: u }) => {
+    if (!userId) return;
+    const user = await updateProfile({ userId, avatarStyle: s, avatarUrl: u });
+    setAvatarStyle(s);
+    setAvatarUrl(u);
+    syncStored({ avatarStyle: s, avatarUrl: u });
+  };
+
+  const copyLink = () => {
+    if (!nickname) return;
+    navigator.clipboard?.writeText(profileLink).then(
+      () => alert("Link profil disalin!"),
+      () => {}
+    );
+  };
+
   return (
     <AccountLayout active="Profile">
       <div className="bg-white rounded-lg border border-slate-200 max-w-4xl mx-auto p-8">
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-5">
-            <div className="relative w-24 h-24 rounded-2xl bg-orange-50 flex items-center justify-center">
-              <ProfileIcon className="w-12 h-12 text-orange-400" />
-              <button className="absolute -bottom-1 -left-1 bg-white border border-slate-200 rounded p-1 text-red-500 shadow-sm">
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path
-                    d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-              <button className="absolute -bottom-1 left-6 bg-white border border-slate-200 rounded p-1 text-slate-600 shadow-sm">
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path
-                    d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+            <div className="relative">
+              <Avatar style={avatarStyle} url={avatarUrl} size={96} />
+              <button
+                type="button"
+                onClick={() => setEditorOpen(true)}
+                title="Ubah avatar"
+                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white border border-slate-300 shadow flex items-center justify-center text-slate-600 hover:bg-slate-50"
+              >
+                ✏️
               </button>
             </div>
             <div>
@@ -143,6 +269,7 @@ export default function ProfilePage() {
                   {firstName} {lastName}
                 </h1>
               </div>
+              <p className="text-[14px] text-slate-500">@{nickname || "—"}</p>
             </div>
           </div>
           <button
@@ -161,7 +288,8 @@ export default function ProfilePage() {
             hint="Your nickname will appear on the League and be visible to others."
           >
             <input
-              type="text"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value.toLowerCase())}
               placeholder="Enter your CodeLearn Nickname"
               className="w-full border border-slate-300 rounded-md px-3.5 py-2.5 text-[14px] focus:outline-none focus:ring-2 focus:ring-green-500"
             />
@@ -171,10 +299,13 @@ export default function ProfilePage() {
             <div className="flex gap-2">
               <input
                 readOnly
-                value="https://www.codelearn.dev/u/"
+                value={profileLink}
                 className="flex-1 border border-slate-300 rounded-md px-3.5 py-2.5 text-[14px] text-slate-500 bg-slate-50"
               />
-              <button className="bg-green-600 hover:bg-green-700 text-white text-[14px] font-semibold px-5 rounded-md whitespace-nowrap">
+              <button
+                onClick={copyLink}
+                className="bg-green-600 hover:bg-green-700 text-white text-[14px] font-semibold px-5 rounded-md whitespace-nowrap"
+              >
                 Copy link
               </button>
             </div>
@@ -183,13 +314,13 @@ export default function ProfilePage() {
 
         <div className="divide-y divide-slate-100 border-t border-slate-100">
           <div className="flex items-center gap-3 py-4">
-            <Toggle checked={showProfile} onChange={setShowProfile} />
+            <Toggle checked={showProfile} onChange={(v) => handleToggle("showProfile", v, setShowProfile)} />
             <span className="text-[15px] font-medium text-slate-800">Show profile</span>
           </div>
 
           <div className="py-4">
             <div className="flex items-center gap-3">
-              <Toggle checked={showCerts} onChange={setShowCerts} />
+              <Toggle checked={showCerts} onChange={(v) => handleToggle("showCerts", v, setShowCerts)} />
               <span className="text-[15px] font-medium text-slate-800 flex-1">
                 Show Certificates in Profile
               </span>
@@ -202,7 +333,7 @@ export default function ProfilePage() {
 
           <div className="py-4">
             <div className="flex items-center gap-3">
-              <Toggle checked={showSpaces} onChange={setShowSpaces} />
+              <Toggle checked={showSpaces} onChange={(v) => handleToggle("showSpaces", v, setShowSpaces)} />
               <span className="text-[15px] font-medium text-slate-800 flex-1">
                 Show Spaces in Profile
               </span>
@@ -255,7 +386,7 @@ export default function ProfilePage() {
           Email me with news and updates
         </label>
 
-        <h2 className="text-[19px] font-bold text-slate-900 mt-8 mb-4">Password</h2>
+        <h2 className="text-[19px] font-bold text-slate-900 mt-8 mb-3">Password</h2>
         <button className="border border-slate-300 hover:bg-slate-50 text-[14px] font-semibold text-slate-800 px-5 py-2.5 rounded-md">
           Reset password
         </button>
@@ -265,6 +396,14 @@ export default function ProfilePage() {
           Delete My Account
         </button>
       </div>
+
+      <AvatarEditor
+        open={editorOpen}
+        initialStyle={avatarStyle}
+        initialUrl={avatarUrl}
+        onClose={() => setEditorOpen(false)}
+        onSave={handleAvatarSave}
+      />
     </AccountLayout>
   );
 }

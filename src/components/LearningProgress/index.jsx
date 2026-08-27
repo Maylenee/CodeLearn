@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { useCurrentUser, openSignIn, PROGRESS_EVENT } from "../../auth";
+import { useEffect, useRef, useState } from "react";
+import { useCurrentUser, openSignIn, PROGRESS_EVENT, AUTH_EVENT } from "../../auth";
+import { Avatar } from "../avatar/Avatar";
 
 async function fetchDashboard(userId) {
   const res = await fetch(`/api/dashboard?userId=${encodeURIComponent(userId)}`);
@@ -34,6 +35,9 @@ export default function LearningProgress({ className = "", showBar = true }) {
   const user = useCurrentUser();
   const [dash, setDash] = useState(null);
   const [scrollPct, setScrollPct] = useState(0);
+  // Peak tertinggi yang pernah dicapai — agar bar tidak reset ke bawah
+  // setelah menyentuh 100% (atau nilai maksimum) walau user scroll ke atas.
+  const peakRef = useRef(0);
 
   // Isi progress bar mengikuti posisi scroll halaman (seperti di CodeLearn).
   useEffect(() => {
@@ -44,6 +48,7 @@ export default function LearningProgress({ className = "", showBar = true }) {
         const el = document.documentElement;
         const max = el.scrollHeight - el.clientHeight;
         const pct = max > 0 ? Math.min(100, Math.max(0, (el.scrollTop / max) * 100)) : 0;
+        peakRef.current = Math.max(peakRef.current, pct);
         setScrollPct(pct);
       });
     };
@@ -56,6 +61,9 @@ export default function LearningProgress({ className = "", showBar = true }) {
       cancelAnimationFrame(raf);
     };
   }, []);
+
+  // Bar menampilkan nilai maksimum (peak) supaya tidak mundur saat scroll ke atas.
+  const displayedPct = Math.max(scrollPct, peakRef.current);
 
   useEffect(() => {
     if (!user?.id) {
@@ -75,10 +83,13 @@ export default function LearningProgress({ className = "", showBar = true }) {
     // Refresh saat progres dicatat (user scroll/tuntaskan lesson) supaya
     // XP & streak yang tampil SELALU real (sesuai DB), ala w3schools.
     const onProgress = () => loadDash();
+    const onAuth = () => loadDash();
     window.addEventListener(PROGRESS_EVENT, onProgress);
+    window.addEventListener(AUTH_EVENT, onAuth);
     return () => {
       alive = false;
       window.removeEventListener(PROGRESS_EVENT, onProgress);
+      window.removeEventListener(AUTH_EVENT, onAuth);
     };
   }, [user?.id]);
 
@@ -86,7 +97,7 @@ export default function LearningProgress({ className = "", showBar = true }) {
     <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
       <div
         className="h-full bg-emerald-500 rounded-full transition-[width] duration-150"
-        style={{ width: `${scrollPct}%` }}
+        style={{ width: `${displayedPct}%` }}
       />
     </div>
   );
@@ -119,7 +130,7 @@ export default function LearningProgress({ className = "", showBar = true }) {
   // LOGGED IN — bar isi ikut scroll + avatar + XP +10 + 🔥 streak
   const displayName =
     dash?.user?.displayName || user?.full_name || user?.email || "Member";
-  const avatarUrl = dash?.user?.avatarUrl || null;
+  const avatarStyle = dash?.user?.avatarStyle || "cat";
   const xp = dash?.stats?.total_xp ?? 0;
   const streak = dash?.stats?.streak_current ?? 0;
 
@@ -127,20 +138,9 @@ export default function LearningProgress({ className = "", showBar = true }) {
     <div className={`flex items-center gap-3 ${className}`}>
       {showBar && bar}
       <div className="bs-compact-bar -link flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1">
-        {avatarUrl ? (
-          <div
-            className="-avatar h-7 w-7 rounded-full bg-cover bg-center"
-            aria-label="Your profile"
-            style={{ backgroundImage: `url("${avatarUrl}")` }}
-          />
-        ) : (
-          <div
-            className="-avatar flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700"
-            aria-label="Your profile"
-          >
-            {displayName.charAt(0).toUpperCase()}
-          </div>
-        )}
+        <div className="-avatar" aria-label="Your profile">
+          <Avatar style={avatarStyle} size={28} />
+        </div>
         <div className="-meta flex items-center gap-1 text-xs">
           <span className="-xp text-slate-600" aria-label="Experience points">
             XP <span className="-val font-semibold text-slate-800">{xp}</span>

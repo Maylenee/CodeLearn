@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import AccountLayout from "../../components/AccountLayout";
-import { LangLogo } from "../../components/icons";
+import AccountLayout from "../../components/layout/AccountLayout";
+import { TrackIcon } from "../../components/common/TrackIcon";
 import { Search, ArrowDown } from "lucide-react";
 async function fetchCertificates(userId) {
   const res = await fetch(`/api/dashboard/certificates?userId=${encodeURIComponent(userId)}`);
@@ -75,7 +75,7 @@ export default function CertificatesPage() {
                   key={c.id}
                   className="flex items-center gap-4 px-4 py-3 bg-green-50 border border-green-100 rounded-lg"
                 >
-                  <LangLogo name={c.trackName || "Code"} />
+                  <TrackIcon name={c.trackName || "Code"} size={40} className="shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] text-slate-400">Certificate</p>
                     <p className="text-[15px] font-semibold text-slate-900">{c.trackName}</p>
@@ -118,7 +118,7 @@ export default function CertificatesPage() {
           <div className="divide-y divide-slate-100">
             {filtered.map((exam) => (
               <div key={exam.trackId} className="flex items-center gap-4 px-4 py-3">
-                <LangLogo name={exam.name} />
+                <TrackIcon name={exam.name} size={40} className="shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-[12px] text-slate-400">Exam</p>
                   <p className="text-[15px] font-semibold text-slate-900">{exam.name}</p>

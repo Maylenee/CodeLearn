@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Search, MoreVertical, ChevronDown, RefreshCw, Check } from "lucide-react";
+import { Avatar } from "../avatar/Avatar";
+import { AVATAR_BASES } from "../avatar/avatars";
 
 /* ------------------------------------------------------------------ */
 /* Step data                                                          */
@@ -8,11 +10,7 @@ import { Search, MoreVertical, ChevronDown, RefreshCw, Check } from "lucide-reac
 /* once you have designs/content for them.                            */
 /* ------------------------------------------------------------------ */
 
-const AVATAR_STYLES = [
-  { id: "creative", label: "Creative", emoji: "🦊", accent: "bg-orange-100" },
-  { id: "casual", label: "Casual", emoji: "🦊", accent: "bg-green-100" },
-  { id: "professional", label: "Professional", emoji: "🦊", accent: "bg-slate-800" },
-];
+const AVATAR_STYLES = AVATAR_BASES;
 
 const TOPICS = [
   { id: "web", title: "Web Development", desc: "HTML, CSS, JavaScript and modern frameworks" },
@@ -20,6 +18,22 @@ const TOPICS = [
   { id: "mobile", title: "Mobile Development", desc: "iOS, Android and cross-platform apps" },
   { id: "backend", title: "Backend Development", desc: "Servers, databases and APIs" },
 ];
+
+const NICK_ADJ = [
+  "Pixel", "Cyber", "Neon", "Turbo", "Quantum", "Lunar", "Solar", "Echo",
+  "Nova", "Zen", "Hyper", "Astro", "Volt", "Crimson", "Azure",
+];
+const NICK_NOUN = [
+  "Tiger", "Fox", "Wolf", "Falcon", "Panda", "Otter", "Lynx", "Comet",
+  "Cobra", "Raven", "Bolt", "Maple", "Ember", "Onyx", "Wren",
+];
+
+function randomNickname() {
+  const a = NICK_ADJ[Math.floor(Math.random() * NICK_ADJ.length)];
+  const n = NICK_NOUN[Math.floor(Math.random() * NICK_NOUN.length)];
+  const num = Math.floor(Math.random() * 9000 + 1000);
+  return `${a}${n}${num}`.toLowerCase();
+}
 
 const TOTAL_STEPS = 6;
 
@@ -125,15 +139,24 @@ function WelcomeStep() {
   );
 }
 
-function NicknameStep({ nickname }) {
+function NicknameStep({ nickname, onChange, onRandomize }) {
   return (
     <div className="text-center max-w-md mx-auto">
       <h1 className="text-[26px] font-bold text-slate-900 mb-6">
         Choose your CodeLearn nickname <span className="align-middle">💚</span>
       </h1>
       <div className="flex items-center gap-2 border border-slate-200 rounded-lg px-4 py-3 max-w-sm mx-auto">
-        <span className="flex-1 text-left text-[15px] text-slate-800">{nickname}</span>
-        <RefreshCw className="w-4 h-4 text-slate-400 cursor-pointer" />
+        <input
+          className="flex-1 text-left text-[15px] text-slate-800 outline-none bg-transparent"
+          value={nickname}
+          onChange={(e) => onChange(e.target.value.toLowerCase())}
+          placeholder="Your nickname"
+          maxLength={24}
+        />
+        <RefreshCw
+          onClick={onRandomize}
+          className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600"
+        />
         <Check className="w-4 h-4 text-green-500" />
       </div>
     </div>
@@ -147,22 +170,18 @@ function AvatarStyleStep({ nickname, selected, onSelect }) {
       <p className="text-[14px] text-slate-500 mb-8">Choose an avatar style that represents you</p>
       <div className="flex justify-center gap-6">
         {AVATAR_STYLES.map((style) => (
-          <button
-            key={style.id}
-            onClick={() => onSelect(style.id)}
-            className={`w-36 rounded-xl border-2 pt-6 pb-4 flex flex-col items-center gap-3 transition-colors ${
-              selected === style.id
-                ? "border-green-500 bg-green-50"
-                : "border-slate-100 hover:border-slate-200"
-            }`}
-          >
-            <span
-              className={`w-16 h-16 rounded-full ${style.accent} flex items-center justify-center text-3xl`}
+            <button
+              key={style.id}
+              onClick={() => onSelect(style.id)}
+              className={`w-32 rounded-xl border-2 pt-6 pb-4 flex flex-col items-center gap-3 transition-colors ${
+                selected === style.id
+                  ? "border-green-500 bg-green-50"
+                  : "border-slate-100 hover:border-slate-200"
+              }`}
             >
-              {style.emoji}
-            </span>
-            <span className="text-[14px] font-medium text-slate-800">{style.label}</span>
-          </button>
+              <Avatar style={style.id} size={64} />
+              <span className="text-[14px] font-medium text-slate-800">{style.label}</span>
+            </button>
         ))}
       </div>
     </div>
@@ -215,8 +234,8 @@ function FinishStep() {
 
 export default function OnboardingCarousel({ onFinish, embedded = false }) {
   const [step, setStep] = useState(1); // start on the nickname step, like the screenshots
-  const [nickname, setNickname] = useState("PixelTiger0021");
-  const [avatarStyle, setAvatarStyle] = useState("creative");
+  const [nickname, setNickname] = useState(() => randomNickname());
+  const [avatarStyle, setAvatarStyle] = useState("cat");
   const [topics, setTopics] = useState([]);
 
   const goBack = () => setStep((s) => Math.max(0, s - 1));
@@ -236,7 +255,13 @@ export default function OnboardingCarousel({ onFinish, embedded = false }) {
       <StepDots step={step} total={TOTAL_STEPS} />
 
       {step === 0 && <WelcomeStep />}
-      {step === 1 && <NicknameStep nickname={nickname} />}
+      {step === 1 && (
+        <NicknameStep
+          nickname={nickname}
+          onChange={setNickname}
+          onRandomize={() => setNickname(randomNickname())}
+        />
+      )}
       {step === 2 && (
         <AvatarStyleStep nickname={nickname} selected={avatarStyle} onSelect={setAvatarStyle} />
       )}

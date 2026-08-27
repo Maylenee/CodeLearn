@@ -14,6 +14,7 @@ import BookmarksPage from "./pages/Dashboard/BookmarksPage";
 import CertificatesPage from "./pages/Dashboard/CertificatesPage";
 import ProfilePage from "./pages/Dashboard/ProfilePage";
 import PlaygroundPage from "./pages/PlaygroundPage/index.jsx";
+import PublicProfilePage from "./pages/PublicProfile.jsx";
 
 function TutorialRoute() {
   const { slug } = useParams();
@@ -122,6 +123,7 @@ export default function App() {
             </DashboardRoute>
           }
         />
+        <Route path="/u/:nickname" element={<PublicProfilePage />} />
       </Routes>
       <ChatWidget />
     </>

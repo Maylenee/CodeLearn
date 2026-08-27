@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 
-export default function Tile({ name, desc, svg, active, href, onClose }) {
+export default function Tile({ name, desc, icon, svg, active, href, onClose }) {
   const content = (
     <>
       <div className="flex items-center justify-center mb-3">
-        <div dangerouslySetInnerHTML={{ __html: svg }} />
+        {icon || (svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : null)}
       </div>
       <p className="text-[15px] font-bold text-slate-900">{name}</p>
       <p className="text-[12px] text-slate-500 mt-1">{desc}</p>

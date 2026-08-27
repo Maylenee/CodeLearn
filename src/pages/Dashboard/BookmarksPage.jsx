@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import AccountLayout from "../../components/AccountLayout";
+import AccountLayout from "../../components/layout/AccountLayout";
 async function fetchBookmarks(userId) {
   const res = await fetch(`/api/dashboard/bookmarks?userId=${encodeURIComponent(userId)}`);
   if (!res.ok) throw new Error(`/api/dashboard/bookmarks ${res.status}`);
   return res.json();
 }
-import { LangLogo } from "../../components/icons";
+import { TrackIcon } from "../../components/common/TrackIcon";
 
 function BookmarkOutlineIcon() {
   return (
@@ -79,7 +79,7 @@ export default function BookmarksPage() {
           <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100">
             {bookmarks.map((b) => (
               <div key={b.id} className="flex items-center gap-4 px-4 py-3">
-                <LangLogo name={b.trackName || "Code"} className="w-10 h-10 shrink-0" />
+                <TrackIcon slug={b.trackSlug} name={b.trackName} color={b.color} size={40} className="shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-[12px] text-slate-400">{b.trackName || "Resource"}</p>
                   <p className="text-[15px] font-semibold text-slate-900 truncate">{b.title}</p>

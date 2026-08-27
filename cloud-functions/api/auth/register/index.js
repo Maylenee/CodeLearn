@@ -34,8 +34,8 @@ export const onRequestPost = async ({ request, env }) => {
       const id = `user-${ulid()}`;
       const passwordHash = await encodePassword(password);
       await db.execute(
-        'INSERT INTO users (id, email, password_hash, first_name, last_name, full_name) VALUES (?, ?, ?, ?, ?, ?)',
-        [id, email, passwordHash, firstName || null, lastName || null, fullName]
+        'INSERT INTO users (id, email, password_hash, first_name, last_name, full_name, avatar_style) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, email, passwordHash, firstName || null, lastName || null, fullName, 'cat']
       );
       await db.execute(
         "INSERT INTO user_stats (user_id, streak_current, streak_best, total_xp, lessons_done, exercises_done, quizzes_done, last_active_at) VALUES (?, 0, 0, 0, 0, 0, 0, ?)",

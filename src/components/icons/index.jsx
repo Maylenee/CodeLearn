@@ -200,16 +200,23 @@ function isLightColor(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
 }
 
-export function LangIcon({ name, className }) {
+export function LangIcon({ name, className, color }) {
   const meta = LANG_META[name] || {
-    abbr: (name || "?").slice(0, 2).toUpperCase(),
-    color: "#64748b",
+    abbr: null,
+    color: color || "#64748b",
   };
-  const text = isLightColor(meta.color) ? "#1f2937" : "#ffffff";
-  const fontSize = meta.abbr.length >= 4 ? 7 : meta.abbr.length === 3 ? 9 : 11;
+  const parts = String(name || "?").trim().split(/\s+/);
+  const abbr =
+    meta.abbr ||
+    (parts.length >= 2
+      ? (parts[0][0] + parts[1][0]).toUpperCase()
+      : (name || "?").slice(0, 2).toUpperCase());
+  const bg = color || meta.color;
+  const text = isLightColor(bg) ? "#1f2937" : "#ffffff";
+  const fontSize = abbr.length >= 4 ? 7 : abbr.length === 3 ? 9 : 11;
   return (
     <svg viewBox="0 0 24 24" className={className}>
-      <rect x="2" y="2" width="20" height="20" rx="5" fill={meta.color} />
+      <rect x="2" y="2" width="20" height="20" rx="5" fill={bg} />
       <text
         x="12"
         y="12"
@@ -219,7 +226,7 @@ export function LangIcon({ name, className }) {
         fontWeight="700"
         fill={text}
       >
-        {meta.abbr}
+        {abbr}
       </text>
     </svg>
   );
@@ -273,9 +280,9 @@ const LANG_LOGO = {
   "W3.CSS": Code,
 };
 
-export function LangLogo({ name, size = 28, className = "shrink-0" }) {
+export function LangLogo({ name, size = 28, className = "shrink-0", color }) {
   const Logo = LANG_LOGO[name];
-  const color = LANG_META[name]?.color;
-  if (Logo) return <Logo size={size} className={className} color={color} />;
-  return <LangIcon name={name} className={className} />;
+  const tint = color || LANG_META[name]?.color;
+  if (Logo) return <Logo size={size} className={className} color={tint} />;
+  return <LangIcon name={name} className={className} color={color} />;
 }

@@ -54,6 +54,7 @@ export function currentWeekRange(now = new Date()) {
 }
 
 export const displayName = (u) =>
+  (u && u.nickname) ||
   (u && [u.first_name, u.last_name].filter(Boolean).join(' ').trim()) ||
   (u && u.full_name) ||
   (u && u.email) ||

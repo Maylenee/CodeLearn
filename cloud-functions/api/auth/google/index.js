@@ -57,14 +57,14 @@ export const onRequestPost = async ({ request, env }) => {
       if (existing.length) {
         user = existing[0];
         await db.execute(
-          "UPDATE users SET avatar_url = COALESCE(?, avatar_url), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
-          [photoUrl, user.id]
+          "UPDATE users SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+          [user.id]
         );
       } else {
         const id = `user-${ulid()}`;
         await db.execute(
-          'INSERT INTO users (id, email, password_hash, first_name, last_name, full_name, avatar_url) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, email, 'firebase-google', firstName, lastName, fullName || fallbackName, photoUrl]
+          'INSERT INTO users (id, email, password_hash, first_name, last_name, full_name, avatar_url, avatar_style) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, email, 'firebase-google', firstName, lastName, fullName || fallbackName, null, 'cat']
         );
         await db.execute(
           "INSERT INTO user_stats (user_id, streak_current, streak_best, total_xp, lessons_done, exercises_done, quizzes_done, last_active_at) VALUES (?, 0, 0, 0, 0, 0, 0, ?)",
