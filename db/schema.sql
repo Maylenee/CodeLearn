@@ -185,6 +185,20 @@ CREATE TABLE IF NOT EXISTS user_achievements (
   PRIMARY KEY (user_id, achievement_id)
 );
 
+-- ---------- User challenge progress ----------
+CREATE TABLE IF NOT EXISTS user_challenge_progress (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  section_slug TEXT NOT NULL,
+  completed   INTEGER NOT NULL DEFAULT 0,
+  code        TEXT,
+  completed_at TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (user_id, section_slug)
+);
+CREATE INDEX IF NOT EXISTS idx_challenge_progress_user ON user_challenge_progress(user_id);
+
 -- ---------- Bookmarks (resource favorit user) ----------
 CREATE TABLE IF NOT EXISTS bookmarks (
   id        TEXT PRIMARY KEY,

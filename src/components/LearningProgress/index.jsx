@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useCurrentUser, openSignIn, PROGRESS_EVENT, AUTH_EVENT } from "../../auth";
+import { useCurrentUser, openSignIn, PROGRESS_EVENT, AUTH_EVENT, broadcastAuth } from "../../auth";
 import { Avatar } from "../avatar/Avatar";
 
 async function fetchDashboard(userId) {
@@ -7,8 +7,6 @@ async function fetchDashboard(userId) {
   if (!res.ok) throw new Error(`/api/dashboard ${res.status}`);
   return res.json();
 }
-
-const LESSON_XP = 10;
 
 function LockIcon() {
   return (
@@ -28,6 +26,57 @@ function LockIcon() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+// Tracks a numeric value and, whenever it goes UP after the first real
+// (post-load) reading, returns:
+//  - a short-lived list of "+N" pops to render (they animate up + fade, then
+//    remove themselves)
+//  - a bumpKey that changes on every gain, so re-keying the number span
+//    replays a quick scale "bump" instead of just silently updating.
+// `ready` gates this so the jump from the initial 0 -> real value on first
+// load never triggers a fake "+340" style pop.
+function useAnimatedGain(value, ready) {
+  const prevRef = useRef(null);
+  const [pops, setPops] = useState([]);
+  const [bumpKey, setBumpKey] = useState(0);
+
+  useEffect(() => {
+    if (!ready) return;
+    const prev = prevRef.current;
+    prevRef.current = value;
+
+    if (prev === null || typeof value !== "number" || typeof prev !== "number") return;
+    if (value <= prev) return;
+
+    const delta = value - prev;
+    const id = `${Date.now()}-${Math.random()}`;
+    setPops((p) => [...p, { id, delta }]);
+    setBumpKey((k) => k + 1);
+
+    const timer = setTimeout(() => {
+      setPops((p) => p.filter((x) => x.id !== id));
+    }, 950);
+    return () => clearTimeout(timer);
+  }, [value, ready]);
+
+  return { pops, bumpKey };
+}
+
+function GainPops({ pops, colorClass }) {
+  if (!pops.length) return null;
+  return (
+    <>
+      {pops.map((p) => (
+        <span
+          key={p.id}
+          className={`lp-pop absolute left-1/2 -top-1 text-[11px] font-bold ${colorClass}`}
+        >
+          +{p.delta}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -78,12 +127,29 @@ export default function LearningProgress({ className = "", showBar = true }) {
         })
         .catch(() => {});
 
+    const loadFromLocalStorage = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+        if (stored?.avatarStyle && !dash) {
+          setDash((prev) => {
+            if (!prev?.user) return prev;
+            return { ...prev, user: { ...prev.user, avatarStyle: stored.avatarStyle } };
+          });
+        }
+      } catch {}
+    };
+
+    loadFromLocalStorage();
+
     loadDash();
 
     // Refresh saat progres dicatat (user scroll/tuntaskan lesson) supaya
     // XP & streak yang tampil SELALU real (sesuai DB), ala w3schools.
     const onProgress = () => loadDash();
-    const onAuth = () => loadDash();
+    const onAuth = () => {
+      loadFromLocalStorage();
+      loadDash();
+    };
     window.addEventListener(PROGRESS_EVENT, onProgress);
     window.addEventListener(AUTH_EVENT, onAuth);
     return () => {
@@ -100,6 +166,38 @@ export default function LearningProgress({ className = "", showBar = true }) {
         style={{ width: `${displayedPct}%` }}
       />
     </div>
+  );
+
+  const xp = dash?.stats?.total_xp ?? 0;
+  const streak = dash?.stats?.streak_current ?? 0;
+  const ready = !!dash;
+
+  const { pops: xpPops, bumpKey: xpBumpKey } = useAnimatedGain(xp, ready);
+  const { pops: streakPops, bumpKey: streakBumpKey } = useAnimatedGain(streak, ready);
+
+  const lpStyles = (
+    <style>{`
+      @keyframes lp-float-up {
+        0% { opacity: 0; transform: translate(-50%, 2px) scale(0.85); }
+        15% { opacity: 1; transform: translate(-50%, -2px) scale(1); }
+        70% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -24px) scale(0.92); }
+      }
+      .lp-pop {
+        animation: lp-float-up 0.95s ease-out forwards;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      @keyframes lp-bump {
+        0% { transform: scale(1); }
+        35% { transform: scale(1.3); }
+        100% { transform: scale(1); }
+      }
+      .lp-bump {
+        display: inline-block;
+        animation: lp-bump 0.4s ease-out;
+      }
+    `}</style>
   );
 
   // LOGGED OUT — bar isi ikut scroll + tombol lock "Sign in to track progress"
@@ -127,28 +225,43 @@ export default function LearningProgress({ className = "", showBar = true }) {
     );
   }
 
-  // LOGGED IN — bar isi ikut scroll + avatar + XP +10 + 🔥 streak
+  // LOGGED IN — bar isi ikut scroll + avatar + XP animasi + 🔥 streak animasi
   const displayName =
     dash?.user?.displayName || user?.full_name || user?.email || "Member";
-  const avatarStyle = dash?.user?.avatarStyle || "cat";
-  const xp = dash?.stats?.total_xp ?? 0;
-  const streak = dash?.stats?.streak_current ?? 0;
+  let avatarStyle = dash?.user?.avatarStyle || dash?.user?.avatar_style;
+  if (!avatarStyle) {
+    try {
+      const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+      avatarStyle = stored.avatarStyle || stored.avatar_style;
+    } catch {}
+  }
+  avatarStyle = avatarStyle || "cat";
 
   return (
     <div className={`flex items-center gap-3 ${className}`}>
+      {lpStyles}
       {showBar && bar}
       <div className="bs-compact-bar -link flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1">
         <div className="-avatar" aria-label="Your profile">
           <Avatar style={avatarStyle} size={28} />
         </div>
         <div className="-meta flex items-center gap-1 text-xs">
-          <span className="-xp text-slate-600" aria-label="Experience points">
-            XP <span className="-val font-semibold text-slate-800">{xp}</span>
-            <span className="-inc text-emerald-600">+{LESSON_XP}</span>
+          <span className="-xp relative inline-flex items-center gap-1 text-slate-600" aria-label="Experience points">
+            XP{" "}
+            <span key={`xp-${xpBumpKey}`} className="-val lp-bump font-semibold text-slate-800">
+              {xp}
+            </span>
+            <GainPops pops={xpPops} colorClass="text-emerald-600" />
           </span>
           <span className="-sep text-slate-300">•</span>
-          <span className="-streak text-slate-600" aria-label="Learning streak">
-            🔥 <span className="-val">{streak} day{streak === 1 ? "" : "s"}</span>
+          <span className="-streak relative inline-flex items-center gap-1 text-slate-600" aria-label="Learning streak">
+            <span key={`streak-${streakBumpKey}`} className="lp-bump">
+              🔥
+            </span>
+            <span className="-val">
+              {streak} day{streak === 1 ? "" : "s"}
+            </span>
+            <GainPops pops={streakPops} colorClass="text-orange-500" />
           </span>
         </div>
       </div>

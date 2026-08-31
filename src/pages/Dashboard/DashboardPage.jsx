@@ -9,8 +9,12 @@ async function fetchDashboard(userId) {
 import { TrackIcon } from "../../components/common/TrackIcon";
 import { Avatar } from "../../components/avatar/Avatar";
 import { AVATAR_BASES } from "../../components/avatar/avatars";
-import { broadcastAuth } from "../../auth";
+import { broadcastAuth, AUTH_EVENT } from "../../auth";
 import { BookOpen, PenTool, Puzzle, GraduationCap, BarChart2, ChevronRight, RotateCcw } from "lucide-react";
+import CodeChallenges from "../../components/CodeChallenges";
+import ChallengeCodeEditor from "../../components/ChallengeCodeEditor";
+import TestAndExam from "../../components/TestAndExam";
+import HtmlTestModal from "../../components/HtmlTestModal";
 
 const WD = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -56,26 +60,54 @@ function StatChip({ value, label }) {
   );
 }
 
+// Backend/API responses sometimes use different casing for these fields
+// (avatarStyle vs avatar_style, nested under `avatar`, etc). Reading all the
+// likely variants here means the selection ring stays correct even if the
+// API shape doesn't exactly match what this component expects.
+function normalizeAvatarStyle(user) {
+  return (
+    user?.avatarStyle ??
+    user?.avatar_style ??
+    user?.avatar?.style ??
+    "cat"
+  );
+}
+
+function normalizeAvatarUrl(user) {
+  return (
+    user?.avatarUrl ??
+    user?.avatar_url ??
+    user?.avatar?.url ??
+    null
+  );
+}
+
 function AvatarCard({ user, onChangeStyle }) {
-  const style = user?.avatarStyle || "cat";
-  const url = user?.avatarUrl || null;
+  const style = normalizeAvatarStyle(user);
+  const url = normalizeAvatarUrl(user);
   return (
     <div className="bg-white rounded-lg border border-slate-200 p-6 flex flex-col items-center">
       <Avatar style={style} url={url} size={120} />
       <p className="mt-3 text-[15px] font-semibold text-slate-800">Your Avatar</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
-        {AVATAR_BASES.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            onClick={() => onChangeStyle(b.id)}
-            className={`rounded-full p-0.5 transition ${
-              style === b.id && !url ? "ring-2 ring-green-500" : "ring-1 ring-slate-200 hover:ring-slate-300"
-            }`}
-          >
-            <Avatar style={b.id} size={36} />
-          </button>
-        ))}
+        {AVATAR_BASES.map((b) => {
+          const isActive = style === b.id && !url;
+          return (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => onChangeStyle(b.id)}
+              aria-pressed={isActive}
+              className={`rounded-full p-0.5 transition ${
+                isActive
+                  ? "ring-2 ring-green-500 ring-offset-2"
+                  : "ring-1 ring-slate-200 hover:ring-slate-300"
+              }`}
+            >
+              <Avatar style={b.id} size={36} />
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -178,22 +210,28 @@ function CircularProgress({ percent = 0, size = 44 }) {
   );
 }
 
-function StatCard({ icon: Icon, title, percent, area }) {
+function StatCard({ icon: Icon, title, percent, area, onClick }) {
+  const clickable = typeof onClick === "function";
   return (
-    <div
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!clickable}
       style={{ gridArea: area }}
-      className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 hover:border-slate-300 hover:shadow-sm transition"
+      className={`flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 transition text-left ${
+        clickable ? "hover:border-slate-300 hover:shadow-sm cursor-pointer" : "cursor-default"
+      }`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <Icon className="w-5 h-5 text-slate-700 shrink-0" strokeWidth={1.75} />
         <span className="font-semibold text-slate-800 truncate">{title}</span>
       </div>
       <CircularProgress percent={percent} size={44} />
-    </div>
+    </button>
   );
 }
 
-function MyLearningCard({ learning = [], user }) {
+function MyLearningCard({ learning = [], user, onOpenChallenges, onOpenExam }) {
   const [selectedSlug, setSelectedSlug] = useState(
     learning.find((t) => t.slug === "accessibility")?.slug ||
       learning.find((t) => t.percent > 0)?.slug ||
@@ -300,9 +338,15 @@ function MyLearningCard({ learning = [], user }) {
 
         {/* 2x2 stat cells */}
         <StatCard icon={PenTool} title="Exercises" percent={selected.exercisesPct || 0} area="ex" />
-        <StatCard icon={Puzzle} title="Challenges" percent={0} area="ch" />
+        <StatCard icon={Puzzle} title="Challenges" percent={0} area="ch" onClick={onOpenChallenges} />
         <StatCard icon={GraduationCap} title="Course" percent={selected.coursePct || 0} area="course" />
-        <StatCard icon={BarChart2} title="Test & Exam" percent={selected.examPct || 0} area="test" />
+        <StatCard
+          icon={BarChart2}
+          title="Test & Exam"
+          percent={selected.examPct || 0}
+          area="test"
+          onClick={onOpenExam}
+        />
       </div>
 
       {pickerOpen && (
@@ -342,14 +386,59 @@ export default function DashboardPage() {
   const userId = user?.id || null;
   const [data, setData] = useState(null);
 
+  // Which panel is showing inside the dashboard. Switching this never leaves
+  // the /dashboard route — it just swaps the main content area.
+  const [view, setView] = useState("home"); // home | challenges | challenge-editor | exam
+  const [activeChallenge, setActiveChallenge] = useState(null);
+  const [testModal, setTestModal] = useState({ open: false, mode: "skill-test" });
+
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    fetchDashboard(userId)
-      .then((d) => alive && setData(d))
-      .catch(() => {});
+
+    const loadDash = () =>
+      fetchDashboard(userId)
+        .then((d) => {
+          if (!alive) return;
+          // Read localStorage fresh on each fetch (handles cross-tab sync)
+          let storedAvatarStyle = null;
+          let storedAvatarUrl = null;
+          try {
+            const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+            storedAvatarStyle = stored?.avatarStyle || null;
+            storedAvatarUrl = stored?.avatarUrl || null;
+          } catch {}
+          // Merge API data with localStorage avatar (localStorage wins for avatar)
+          const merged = {
+            ...d,
+            user: {
+              ...d.user,
+              avatarStyle: storedAvatarStyle ?? d.user?.avatarStyle ?? d.user?.avatar_style ?? "cat",
+              avatarUrl: storedAvatarUrl ?? d.user?.avatarUrl ?? d.user?.avatar_url ?? null
+            }
+          };
+          setData(merged);
+        })
+        .catch(() => {});
+
+    // Initial load from localStorage for instant render
+    try {
+      const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+      if (stored?.avatarStyle) {
+        setData((prev) => ({
+          ...prev,
+          user: { ...prev?.user, avatarStyle: stored.avatarStyle, avatarUrl: stored.avatarUrl || null }
+        }));
+      }
+    } catch {}
+
+    loadDash();
+
+    const onAuth = () => loadDash();
+    window.addEventListener(AUTH_EVENT, onAuth);
     return () => {
       alive = false;
+      window.removeEventListener(AUTH_EVENT, onAuth);
     };
   }, [userId]);
 
@@ -398,6 +487,59 @@ export default function DashboardPage() {
     </>
   );
 
+  // --- Challenges panel (list of sections) ---
+  if (view === "challenges") {
+    return (
+      <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+        <CodeChallenges
+          userId={userId}
+          onBack={() => setView("home")}
+          onStartChallenge={(section) => {
+            setActiveChallenge(section);
+            setView("challenge-editor");
+          }}
+        />
+      </AccountLayout>
+    );
+  }
+
+  // --- Challenge code editor for a single section ---
+  if (view === "challenge-editor") {
+    return (
+      <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+        <ChallengeCodeEditor
+          userId={userId}
+          challenge={activeChallenge}
+          onBack={() => setView("challenges")}
+        />
+      </AccountLayout>
+    );
+  }
+
+  // --- Test & Exam panel ---
+  if (view === "exam") {
+    return (
+      <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+        <TestAndExam
+          userId={userId}
+          onBack={() => setView("home")}
+          onTakeTest={(mode) => setTestModal({ open: true, mode })}
+        />
+        <HtmlTestModal
+          open={testModal.open}
+          mode={testModal.mode}
+          userId={userId}
+          onClose={() => setTestModal((m) => ({ ...m, open: false }))}
+          onFinished={() => {
+            // Refresh dashboard stats/rank in the background after a submission.
+            if (userId) fetchDashboard(userId).then(setData).catch(() => {});
+          }}
+        />
+      </AccountLayout>
+    );
+  }
+
+  // --- Default dashboard home ---
   return (
     <AccountLayout active="Dashboard" rightExtras={rightExtras}>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
@@ -424,7 +566,12 @@ export default function DashboardPage() {
       </div>
 
       <div className="mb-6">
-        <MyLearningCard learning={learning} user={data?.user} />
+        <MyLearningCard
+          learning={learning}
+          user={data?.user}
+          onOpenChallenges={() => setView("challenges")}
+          onOpenExam={() => setView("exam")}
+        />
       </div>
 
       <CodingWorkspaceCard />

@@ -124,10 +124,17 @@ export default function Navbar({
       fetch(`/api/dashboard/profile?userId=${encodeURIComponent(user.id)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (alive && d?.user) {
-            setAvatarStyle(d.user.avatarStyle || "cat");
-            setAvatarUrl(d.user.avatarUrl || null);
-          }
+          if (!alive || !d?.user) return;
+          // Read localStorage fresh for cross-tab sync (localStorage wins for avatar)
+          let storedAvatarStyle = null;
+          let storedAvatarUrl = null;
+          try {
+            const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+            storedAvatarStyle = stored?.avatarStyle || null;
+            storedAvatarUrl = stored?.avatarUrl || null;
+          } catch {}
+          setAvatarStyle(storedAvatarStyle ?? d.user.avatarStyle ?? d.user.avatar_style ?? "cat");
+          setAvatarUrl(storedAvatarUrl ?? d.user.avatarUrl ?? d.user.avatar_url ?? null);
         })
         .catch(() => {});
     load();

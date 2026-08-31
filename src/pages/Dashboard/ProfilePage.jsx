@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import AccountLayout from "../../components/layout/AccountLayout";
 import { Avatar } from "../../components/avatar/Avatar";
 import { AVATAR_BASES } from "../../components/avatar/avatars";
-import { broadcastAuth } from "../../auth";
+import { broadcastAuth, AUTH_EVENT } from "../../auth";
 
 async function postJson(path, body, method = "POST") {
   const res = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -178,23 +178,41 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    fetchProfile(userId)
-      .then((d) => {
-        if (!alive || !d.user) return;
-        const u = d.user;
-        setFirstName(u.firstName || "");
-        setLastName(u.lastName || "");
-        setEmail(u.email || "");
-        setNickname(u.nickname || "");
-        setAvatarStyle(u.avatarStyle || "cat");
-        setAvatarUrl(u.avatarUrl || null);
-        setShowProfile(!!u.showProfile);
-        setShowCerts(!!u.showCerts);
-        setShowSpaces(!!u.showSpaces);
-      })
-      .catch(() => {});
+    const load = () =>
+      fetchProfile(userId)
+        .then((d) => {
+          if (!alive || !d.user) return;
+          const u = d.user;
+          // Read localStorage fresh for cross-tab sync (localStorage wins for avatar)
+          let storedAvatarStyle = null;
+          let storedAvatarUrl = null;
+          try {
+            const stored = JSON.parse(localStorage.getItem("codelearn_user") || "{}");
+            storedAvatarStyle = stored?.avatarStyle || null;
+            storedAvatarUrl = stored?.avatarUrl || null;
+          } catch {}
+          setFirstName(u.firstName || "");
+          setLastName(u.lastName || "");
+          setEmail(u.email || "");
+          setNickname(u.nickname || "");
+          setAvatarStyle(storedAvatarStyle ?? u.avatarStyle ?? u.avatar_style ?? "cat");
+          setAvatarUrl(storedAvatarUrl ?? u.avatarUrl ?? u.avatar_url ?? null);
+          setShowProfile(!!u.showProfile);
+          setShowCerts(!!u.showCerts);
+          setShowSpaces(!!u.showSpaces);
+        })
+        .catch(() => {});
+    load();
+    const onAuth = () => load();
+    const onStorage = (e) => {
+      if (!e.key || e.key === "codelearn_user") load();
+    };
+    window.addEventListener(AUTH_EVENT, onAuth);
+    window.addEventListener("storage", onStorage);
     return () => {
       alive = false;
+      window.removeEventListener(AUTH_EVENT, onAuth);
+      window.removeEventListener("storage", onStorage);
     };
   }, [userId]);
 
