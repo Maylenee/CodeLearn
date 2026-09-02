@@ -6,11 +6,19 @@ async function fetchDashboard(userId) {
   if (!res.ok) throw new Error(`/api/dashboard ${res.status}`);
   return res.json();
 }
+
+async function fetchLeague(userId) {
+  const q = userId ? `?userId=${encodeURIComponent(userId)}` : "";
+  const res = await fetch(`/api/dashboard/league${q}`);
+  if (!res.ok) throw new Error(`/api/dashboard/league ${res.status}`);
+  return res.json();
+}
 import { TrackIcon } from "../../components/common/TrackIcon";
 import { Avatar } from "../../components/avatar/Avatar";
 import { AVATAR_BASES } from "../../components/avatar/avatars";
 import { broadcastAuth, AUTH_EVENT } from "../../auth";
 import { BookOpen, PenTool, Puzzle, GraduationCap, BarChart2, ChevronRight, RotateCcw } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import CodeChallenges from "../../components/CodeChallenges";
 import ChallengeCodeEditor from "../../components/ChallengeCodeEditor";
 import TestAndExam from "../../components/TestAndExam";
@@ -148,7 +156,7 @@ function StreakCard({ streakCurrent = 0, streakWeek = [] }) {
   );
 }
 
-function WeeklyLeagueCard({ weeklyXp = 0 }) {
+function WeeklyLeagueCard({ weeklyXp = 0, highestXp = 0, breakoutXp = 0, leagueName }) {
   const pct = Math.min(100, Math.round((weeklyXp / 50) * 100));
   return (
     <div className="bg-white rounded-lg border border-slate-200 p-6 flex flex-col items-center text-center">
@@ -164,6 +172,9 @@ function WeeklyLeagueCard({ weeklyXp = 0 }) {
         </svg>
       </div>
       <p className="text-[17px] font-bold text-slate-900 mb-2">Weekly League</p>
+      {leagueName && (
+        <p className="text-[12px] font-semibold text-violet-600 mb-1">{leagueName}</p>
+      )}
       <p className="text-[13px] text-slate-500 mb-4">
         {weeklyXp >= 50 ? "You're in! Keep earning XP." : `Earn 50 XP to join the league.`}
       </p>
@@ -171,6 +182,10 @@ function WeeklyLeagueCard({ weeklyXp = 0 }) {
         <div className="h-1.5 bg-violet-400 rounded-full" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-[12px] text-slate-500 mb-4 self-end">{weeklyXp}/50XP</p>
+      <div className="w-full flex items-center justify-between text-[11px] text-slate-400 mb-3">
+        <span>Highest: {highestXp} XP</span>
+        <span>Breakout: {breakoutXp} XP</span>
+      </div>
       <Link
         to="/dashboard/league"
         className="w-full bg-violet-600 hover:bg-violet-700 text-white text-[14px] font-semibold px-5 py-2.5 rounded-md flex items-center justify-center gap-1.5"
@@ -231,14 +246,171 @@ function StatCard({ icon: Icon, title, percent, area, onClick }) {
   );
 }
 
-function MyLearningCard({ learning = [], user, onOpenChallenges, onOpenExam }) {
-  const [selectedSlug, setSelectedSlug] = useState(
-    learning.find((t) => t.slug === "accessibility")?.slug ||
-      learning.find((t) => t.percent > 0)?.slug ||
-      learning[0]?.slug ||
-      null
+function TopicPicker({ tracks = [], current, onSelect, onClose }) {
+  const [filter, setFilter] = useState("");
+
+  const filtered = tracks.filter((t) =>
+    t.name.toLowerCase().includes(filter.toLowerCase())
   );
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/50 flex items-start justify-center z-50 p-6 overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-lg w-full max-w-[700px] mt-10 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-7 pt-6">
+          <p className="text-green-600 text-[13px] font-bold tracking-wide">
+            Pilih Topik
+          </p>
+          <button
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-700 text-xl leading-none"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="px-7 pb-2 flex items-center justify-between">
+          <p className="text-[12px] font-bold text-slate-500 tracking-wide">
+            SEMUA TOPIK:
+          </p>
+          <div className="relative w-56">
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              type="text"
+              placeholder="Filter..."
+              className="w-full text-[13px] border border-slate-300 rounded-sm pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-green-600"
+            />
+            {filter && (
+              <button
+                onClick={() => setFilter("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="px-7 pb-7 max-h-[420px] overflow-y-auto no-scrollbar">
+          {filtered.length === 0 ? (
+            <p className="text-center text-[14px] text-slate-400 py-8">
+              Memuat topik…
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {filtered.map((track) => {
+                const isActive = track.slug === current;
+                const coursePct = track.coursePct || 0;
+                const exercisesPct = track.exercisesPct || 0;
+                const examPct = track.examPct || 0;
+
+                return (
+                  <button
+                    key={track.slug}
+                    type="button"
+                    onClick={() => onSelect(track.slug)}
+                    className={`border rounded-lg p-4 flex flex-col items-center text-center cursor-pointer transition-colors ${
+                      isActive
+                        ? "border-green-500 bg-green-50"
+                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <TrackIcon
+                      slug={track.slug}
+                      name={track.name}
+                      color={track.color}
+                      size={40}
+                    />
+                    <p className="text-[14px] font-bold text-slate-900 mt-2">
+                      {track.name}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
+                      {coursePct > 0 && (
+                        <span className="text-[11px] text-slate-500">
+                          Course {coursePct}%
+                        </span>
+                      )}
+                      {exercisesPct > 0 && (
+                        <span className="text-[11px] text-slate-500">
+                          Exercises {exercisesPct}%
+                        </span>
+                      )}
+                      {examPct > 0 && (
+                        <span className="text-[11px] text-slate-500">
+                          Exam {examPct}%
+                        </span>
+                      )}
+                      {coursePct === 0 &&
+                        exercisesPct === 0 &&
+                        examPct === 0 && (
+                          <span className="text-[11px] text-slate-400">
+                            Belum mulai
+                          </span>
+                        )}
+                    </div>
+                    {isActive && (
+                      <span className="mt-2 text-[11px] font-semibold text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
+                        Aktif
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MyLearningCard({ learning = [], user, onOpenChallenges, onOpenExam }) {
+  const navigate = useNavigate();
+
+  // Awalnya null — slug sebenarnya akan diisi setelah learning data
+  // tersedia agar tidak overwrite localStorage dengan null saat refresh.
+  const [selectedSlug, setSelectedSlug] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Simpan ke localStorage hanya jika ada slug valid.
+  useEffect(() => {
+    if (selectedSlug) {
+      try {
+        localStorage.setItem("codelearn_learning_slug", selectedSlug);
+      } catch {}
+    }
+  }, [selectedSlug]);
+
+  // Saat data learning selesai dimuat, ambil slug dari localStorage
+  // (jika valid untuk topik ini) agar tidak reset ke HTML saat refresh.
+  useEffect(() => {
+    if (!learning.length) return;
+    if (selectedSlug && learning.find((t) => t.slug === selectedSlug)) return;
+    try {
+      const stored = localStorage.getItem("codelearn_learning_slug");
+      if (stored && learning.find((t) => t.slug === stored)) {
+        setSelectedSlug(stored);
+        return;
+      }
+    } catch {}
+    setSelectedSlug(
+      learning.find((t) => t.slug === "accessibility")?.slug ||
+        learning.find((t) => t.percent > 0)?.slug ||
+        learning[0]?.slug ||
+        null
+    );
+  }, [learning]);
+
+  const handleOpenExercises = (slug) => {
+    navigate(`/learn/${slug}/exercises`);
+  };
 
   const selected = learning.find((t) => t.slug === selectedSlug) || learning[0];
 
@@ -337,7 +509,7 @@ function MyLearningCard({ learning = [], user, onOpenChallenges, onOpenExam }) {
         </div>
 
         {/* 2x2 stat cells */}
-        <StatCard icon={PenTool} title="Exercises" percent={selected.exercisesPct || 0} area="ex" />
+        <StatCard icon={PenTool} title="Exercises" percent={selected.exercisesPct || 0} area="ex" onClick={() => handleOpenExercises(selected.slug)} />
         <StatCard icon={Puzzle} title="Challenges" percent={0} area="ch" onClick={onOpenChallenges} />
         <StatCard icon={GraduationCap} title="Course" percent={selected.coursePct || 0} area="course" />
         <StatCard
@@ -385,6 +557,7 @@ export default function DashboardPage() {
   });
   const userId = user?.id || null;
   const [data, setData] = useState(null);
+  const [leagueData, setLeagueData] = useState(null);
 
   // Which panel is showing inside the dashboard. Switching this never leaves
   // the /dashboard route — it just swaps the main content area.
@@ -397,8 +570,8 @@ export default function DashboardPage() {
     let alive = true;
 
     const loadDash = () =>
-      fetchDashboard(userId)
-        .then((d) => {
+      Promise.all([fetchDashboard(userId), fetchLeague(userId)])
+        .then(([d, l]) => {
           if (!alive) return;
           // Read localStorage fresh on each fetch (handles cross-tab sync)
           let storedAvatarStyle = null;
@@ -418,6 +591,7 @@ export default function DashboardPage() {
             }
           };
           setData(merged);
+          setLeagueData(l);
         })
         .catch(() => {});
 
@@ -467,7 +641,22 @@ export default function DashboardPage() {
     } catch {}
   };
   const learning = data?.learning || [];
-  const weeklyXp = data?.counts ? Math.min(50, stats?.total_xp || 0) : 0;
+
+  // League data for the WeeklyLeagueCard — use actual weekly XP from the
+  // league API, not total XP capped at 50.
+  const currentUser = leagueData?.currentUser || null;
+  const weeklyXp = currentUser?.weeklyXp || 0;
+  const leagueName = currentUser?.leagueName || null;
+
+  // Highest weekly XP among all users (for "highest" display).
+  const leaderboard = leagueData?.leaderboard || [];
+  const highestXp =
+    leaderboard.length > 0
+      ? Math.max(...leaderboard.map((r) => Number(r.weeklyXp) || 0))
+      : 0;
+
+  // Breakout stars = same as highest weekly XP (top performers this week).
+  const breakoutXp = highestXp;
 
   const rightExtras = (
     <>
@@ -562,7 +751,12 @@ export default function DashboardPage() {
           streakCurrent={stats?.streak_current ?? 0}
           streakWeek={data?.streakWeek || []}
         />
-        <WeeklyLeagueCard weeklyXp={weeklyXp} />
+        <WeeklyLeagueCard
+          weeklyXp={weeklyXp}
+          highestXp={highestXp}
+          breakoutXp={breakoutXp}
+          leagueName={leagueName}
+        />
       </div>
 
       <div className="mb-6">
