@@ -1,5 +1,5 @@
 import { createClient } from '../cloud-functions/_shared/turso.js';
-import { EXERCISES } from '../src/data/htmlExercises.js';
+import { EXERCISES } from './htmlExercises.js';
 
 const url = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;

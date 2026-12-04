@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "CodeLearn - platform belajar coding interaktif (mirip web3school) di atas EdgeOne Makers (Pages Functions, Agents, Sandbox, Turso).",
+  "description": "CodeLearn - platform belajar coding interaktif bertema PMI Polindra, di atas EdgeOne Makers (Pages Functions, Agents, Sandbox, Turso).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -13,7 +13,8 @@
     "migrate": "node --env-file=.env scripts/migrate.js",
     "seed": "node --env-file=.env scripts/seed.js",
     "eo:dev": "edgeone pages dev",
-    "eo:link": "edgeone pages link"
+    "eo:link": "edgeone pages link",
+    "db:reset": "node --env-file=.env scripts/reset.js --yes && npm run migrate && npm run seed"
   },
   "dependencies": {
     "@codemirror/lang-css": "^6.3.1",

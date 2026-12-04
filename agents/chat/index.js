@@ -103,6 +103,19 @@ function buildSystemPrompt(env, pageContext) {
   return prompt;
 }
 
+async function describeGatewayError(res) {
+  if (res.status === 402) {
+    return " (kuota/kredit AI Gateway habis — isi ulang atau gunakan API key lain)";
+  }
+  try {
+    const text = await res.text();
+    if (text) return `: ${text.slice(0, 300)}`;
+  } catch {
+    /* abaikan */
+  }
+  return "";
+}
+
 async function chatCompletion(env, systemPrompt, history) {
   const apiKey = env.AI_GATEWAY_API_KEY;
   if (!apiKey) throw new Error("AI_GATEWAY_API_KEY belum diset");
@@ -124,7 +137,7 @@ async function chatCompletion(env, systemPrompt, history) {
     }),
   });
 
-  if (!res.ok) throw new Error(`LLM gateway ${res.status}`);
+  if (!res.ok) throw new Error(`LLM gateway ${res.status}${await describeGatewayError(res)}`);
   const data = await res.json();
   const reply = data.choices?.[0]?.message?.content;
   return typeof reply === "string" ? reply.trim() : "";

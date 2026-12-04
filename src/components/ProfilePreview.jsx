@@ -1,14 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Avatar } from "./avatar/Avatar";
+import { Avatar } from "./Avatar.jsx";
 
-const LEAGUE_TIERS = [
-  "Wood", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grandmaster",
-];
-
-function tierName(tier) {
-  return LEAGUE_TIERS[Number(tier) || 0] || "Wood";
-}
-
+import { tierName } from "../api.js";
 function Stat({ label, value }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 text-center">

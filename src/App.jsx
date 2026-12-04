@@ -1,20 +1,20 @@
 import { Routes, Route, useParams, Navigate } from "react-router-dom";
-import LearnHomePage from "./pages/LearnHomePage/index.jsx";
-import TutorialPage from "./pages/TutorialPage/index.jsx";
-import LessonPage from "./pages/LessonPage/index.jsx";
-import ExamplesPage from "./pages/ExamplesPage/index.jsx";
-import ReferencePage from "./pages/ReferencePage/index.jsx";
-import ExercisesPage from "./pages/ExercisesPage/index.jsx";
-import QuizPage from "./pages/QuizPage/index.jsx";
-import ChatWidget from "./components/ChatWidget/index.jsx";
-import DashboardPage from "./pages/Dashboard/DashboardPage";
-import MyProgressPage from "./pages/Dashboard/MyProgressPage";
-import LeaguePage from "./pages/Dashboard/LeaguePage";
-import BookmarksPage from "./pages/Dashboard/BookmarksPage";
-import CertificatesPage from "./pages/Dashboard/CertificatesPage";
-import ProfilePage from "./pages/Dashboard/ProfilePage";
-import PlaygroundPage from "./pages/PlaygroundPage/index.jsx";
-import PublicProfilePage from "./pages/PublicProfile.jsx";
+import LearnHomePage from "./pages/LearnHomePage.jsx";
+import TutorialPage from "./pages/TutorialPage.jsx";
+import LessonPage from "./pages/LessonPage.jsx";
+import ExamplesPage from "./pages/ExamplesPage.jsx";
+import ReferencePage from "./pages/ReferencePage.jsx";
+import ExercisesPage from "./pages/ExercisesPage.jsx";
+import QuizPage from "./pages/QuizPage.jsx";
+import ChatWidget from "./components/ChatWidget.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
+import MyProgressPage from "./pages/MyProgressPage.jsx";
+import LeaguePage from "./pages/LeaguePage.jsx";
+import BookmarksPage from "./pages/BookmarksPage.jsx";
+import CertificatesPage from "./pages/CertificatesPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import PlaygroundPage from "./pages/PlaygroundPage.jsx";
+import PublicProfilePage from "./pages/PublicProfilePage.jsx";
 
 function TutorialRoute() {
   const { slug } = useParams();

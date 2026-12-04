@@ -2,31 +2,19 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// EdgeOne Makers menjalankan fungsi lokal lewat `edgeone pages dev` (default port 8089).
-// Saat `npm run dev` (Vite) jalan terpisah, kita proxy semua route function ke server itu
-// supaya /tracks, /tutor, dst tetap bisa diakses dari frontend tanpa CORS.
-const FUNCTIONS_DEV_SERVER = 'http://127.0.0.1:8089';
+// `edgeone pages dev` menjalankan fungsi + agent lokal (log: http://localhost:8088).
+// Kalau Vite dijalankan terpisah (`npm run dev`), semua route backend di-proxy ke sana
+// supaya tidak kena CORS. Ubah lewat env: EDGEONE_URL=http://127.0.0.1:xxxx
+const BACKEND = process.env.EDGEONE_URL || 'http://127.0.0.1:8088';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
-    proxy: {
-      '/api/learn': FUNCTIONS_DEV_SERVER,
-      '/api/dashboard': FUNCTIONS_DEV_SERVER,
-      '/api/auth': FUNCTIONS_DEV_SERVER,
-      '/tracks': FUNCTIONS_DEV_SERVER,
-      '/track-detail': FUNCTIONS_DEV_SERVER,
-      '/lesson-detail': FUNCTIONS_DEV_SERVER,
-      '/progress': FUNCTIONS_DEV_SERVER,
-      '/conversations': FUNCTIONS_DEV_SERVER,
-      '/conversation-messages': FUNCTIONS_DEV_SERVER,
-      '/tutor': FUNCTIONS_DEV_SERVER,
-      '/tutor-stop': FUNCTIONS_DEV_SERVER,
-      '/code-runner': FUNCTIONS_DEV_SERVER,
-    },
+    // EdgeOne bisa menentukan port frontend lewat env PORT (mis. 6699).
+    port: Number(process.env.PORT) || 5173,
+    proxy: Object.fromEntries(
+      ['/api', '/chat', '/quiz', '/code-runner'].map((p) => [p, BACKEND])
+    ),
   },
-  build: {
-    outDir: 'dist',
-  },
+  build: { outDir: 'dist' },
 });

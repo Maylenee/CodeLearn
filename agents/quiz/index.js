@@ -57,6 +57,19 @@ function extractJsonArray(text) {
   }
 }
 
+async function describeGatewayError(res) {
+  if (res.status === 402) {
+    return " (kuota/kredit AI Gateway habis — isi ulang atau gunakan API key lain)";
+  }
+  try {
+    const text = await res.text();
+    if (text) return `: ${text.slice(0, 300)}`;
+  } catch {
+    /* abaikan */
+  }
+  return "";
+}
+
 async function chatCompletion(env, messages) {
   const apiKey = env.AI_GATEWAY_API_KEY;
   if (!apiKey) throw new Error("AI_GATEWAY_API_KEY belum diset");
@@ -68,7 +81,7 @@ async function chatCompletion(env, messages) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ model, messages, max_tokens: 2000, temperature: 0.6 }),
   });
-  if (!res.ok) throw new Error(`LLM gateway ${res.status}`);
+  if (!res.ok) throw new Error(`LLM gateway ${res.status}${await describeGatewayError(res)}`);
   const data = await res.json();
   return typeof data.choices?.[0]?.message?.content === "string"
     ? data.choices[0].message.content.trim()
