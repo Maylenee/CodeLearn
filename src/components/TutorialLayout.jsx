@@ -27,7 +27,7 @@ export function LangTabs() {
   }, []);
 
   return (
-    <div className="no-scrollbar sticky top-16 z-30 overflow-x-auto border-b-2 border-slate-900 bg-[#d9f7ea]">
+    <div className="no-scrollbar sticky top-16 z-30 overflow-x-auto border-b border-slate-200 bg-paper/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1180px] gap-2 whitespace-nowrap px-5 py-2 text-xs font-semibold">
         {!dbTabs && <span className="py-1 text-slate-500">Memuat…</span>}
         {dbTabs &&
@@ -36,8 +36,8 @@ export function LangTabs() {
               key={t.slug}
               type="button"
               onClick={() => navigate(`/learn/${t.slug}`)}
-              className={`rounded-md border-2 border-slate-900 px-3 py-1 ${
-                t.slug === slug ? "bg-[#111c26] text-white" : "bg-white hover:bg-[#0fb874]"
+              className={`rounded-full border px-3 py-1 transition-colors ${
+                t.slug === slug ? "bg-[#1a1d1a] text-white" : "bg-white hover:bg-[#d7ebe0]"
               }`}
             >
               {t.label}
@@ -48,34 +48,34 @@ export function LangTabs() {
   );
 }
 
-export function TutorialFooter({ className = "mt-12" }) {
+export function TutorialFooter({ className = "mt-16" }) {
   return (
-    <footer className={`${className} border-t-2 border-slate-900 bg-slate-900 text-slate-300`}>
-      <div className="mx-auto grid max-w-[1180px] gap-6 px-5 py-8 text-sm md:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className={`${className} border-t border-slate-200 bg-slate-100/60`}>
+      <div className="mx-auto grid max-w-[1180px] gap-8 px-5 py-10 text-sm md:grid-cols-[1.5fr_1fr_1fr]">
         <div>
-          <Link to="/" className="inline-block rounded-md bg-white px-3 py-1.5" aria-label="CodeLearn">
-            <img src="/logo.png" alt="CodeLearn Logo" className="h-5 w-auto" />
+          <Link to="/" aria-label="CodeLearn">
+            <img src="/logo.png" alt="CodeLearn Logo" className="h-6 w-auto" />
           </Link>
-          <p className="mt-3 max-w-xs text-slate-400">
-            Belajar coding lewat praktik langsung: materi, editor, latihan, dan kuis.
+          <p className="mt-3 max-w-xs leading-relaxed text-slate-600">
+            Belajar coding lewat praktik langsung: materi ringkas, editor, latihan, dan kuis.
           </p>
         </div>
         <div>
-          <p className="mb-2 font-bold text-white">Belajar</p>
-          <div className="flex flex-col gap-1.5">
-            <Link to="/" className="hover:text-green-300">Jalur belajar</Link>
-            <Link to="/playground" className="hover:text-green-300">Playground</Link>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Belajar</p>
+          <div className="flex flex-col gap-2 text-slate-700">
+            <Link to="/" className="hover:text-green-700">Jalur belajar</Link>
+            <Link to="/playground" className="hover:text-green-700">Playground</Link>
           </div>
         </div>
         <div>
-          <p className="mb-2 font-bold text-white">Akun</p>
-          <div className="flex flex-col gap-1.5">
-            <Link to="/dashboard" className="hover:text-green-300">Dashboard</Link>
-            <Link to="/dashboard/progress" className="hover:text-green-300">Progres saya</Link>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Akun</p>
+          <div className="flex flex-col gap-2 text-slate-700">
+            <Link to="/dashboard" className="hover:text-green-700">Dashboard</Link>
+            <Link to="/dashboard/progress" className="hover:text-green-700">Progres saya</Link>
           </div>
         </div>
       </div>
-      <div className="border-t border-slate-700 py-3 text-center text-xs text-slate-500">
+      <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
         © {new Date().getFullYear()} CodeLearn
       </div>
     </footer>
@@ -94,8 +94,8 @@ function SidebarItem({ item, activeLabel }) {
   const active = item.active || item.label === activeLabel;
   const cls = `flex items-center justify-between py-2 pr-4 pl-3 text-sm cursor-pointer border-l-2 ${
     active
-      ? "border-[#111c26] bg-[#0fb874] font-bold text-[#111c26]"
-      : "border-transparent text-slate-700 hover:bg-[#d9f7ea]"
+      ? "border-green-600 bg-green-50 font-semibold text-green-800"
+      : "border-transparent text-slate-700 hover:bg-slate-100"
   }`;
   const chevron = item.hasChildren && <ChevronDown size={14} className="text-slate-400" />;
 
@@ -159,13 +159,13 @@ export function TutorialSidebar({
   });
 
   return (
-    <div className="overflow-hidden rounded-lg border-2 border-slate-900 bg-white shadow-md">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       {!loading && (
-        <p className="px-4 py-3 text-xs font-bold text-slate-400 tracking-wide bg-[#e6f5ee] border-b-2 border-slate-900">
+        <p className="px-4 py-3 text-xs font-bold text-slate-400 tracking-wide bg-slate-100 border-b border-slate-200">
           {title}
         </p>
       )}
-      <div className="no-scrollbar max-h-[calc(100vh-230px)] overflow-y-auto">
+      <div className="no-scrollbar max-h-[calc(100vh-14rem)] overflow-y-auto">
         {loading
           ? Array.from({ length: 9 }).map((_, i) => <LoadingRow key={i} />)
           : visibleItems.map((item) =>

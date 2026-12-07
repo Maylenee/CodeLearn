@@ -1,55 +1,42 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Code2, ListChecks, MessageCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
-import LiveCodeEditor from "../components/LiveCodeEditor.jsx";
+import HeroCode from "../components/HeroCode.jsx";
 import { TrackIcon } from "../components/icons.jsx";
 import { TutorialFooter } from "../components/TutorialLayout.jsx";
 
-const btn =
-  "inline-flex items-center rounded-md border-2 border-slate-900 px-4 py-2 text-sm font-semibold shadow-sm transition-transform hover:-translate-y-0.5";
-
-const FEATURES = [
-  { icon: BookOpen, title: "Materi singkat", text: "Bab demi bab, mudah diikuti dari nol.", bg: "bg-green-500", fg: "text-slate-900" },
-  { icon: Code2, title: "Coba langsung", text: "Edit kode dan lihat hasilnya di browser.", bg: "bg-slate-900", fg: "text-white" },
-  { icon: ListChecks, title: "Latihan & kuis", text: "Uji pemahamanmu dan kumpulkan XP.", bg: "bg-green-200", fg: "text-slate-900" },
-  { icon: MessageCircle, title: "Tanya AI", text: "Buntu? Tanya asisten kapan saja.", bg: "bg-white", fg: "text-slate-900" },
+const PRINSIP = [
+  { no: "01", title: "Materi ringkas", text: "Satu konsep per bab, dengan contoh yang bisa langsung dijalankan." },
+  { no: "02", title: "Coba di tempat", text: "Ubah kodenya dan lihat hasilnya saat itu juga, tanpa pasang apa pun." },
+  { no: "03", title: "Latihan & kuis", text: "Uji pemahamanmu, kumpulkan XP, dan lihat progresmu bertambah." },
+  { no: "04", title: "Tanya asisten", text: "Buntu di tengah jalan? Tanyakan saja, jawabannya mengikuti materi." },
 ];
 
-// Header kartu memakai warna dari logo CodeLearn (hijau, mint, ink), bergantian.
-const SHADES = [
-  "bg-green-500 text-slate-900",
-  "bg-slate-900 text-white",
-  "bg-green-200 text-slate-900",
-  "bg-green-600 text-white",
-  "bg-green-300 text-slate-900",
-  "bg-slate-700 text-white",
-];
-
-function TrackCard({ track, index }) {
+function TrackRow({ track, index }) {
   const short = track.name.split(".")[0];
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg border-2 border-slate-900 bg-white shadow-md">
-      <div className={`flex items-center gap-3 border-b-2 border-slate-900 p-4 ${SHADES[index % SHADES.length]}`}>
-        <span className="grid h-12 w-12 place-items-center rounded-md border-2 border-slate-900 bg-white">
-          <TrackIcon slug={track.slug} name={track.name} mono="#111c26" size={32} />
-        </span>
-        <h3 className="font-display text-xl font-bold leading-tight">{track.name}</h3>
+    <li className="group grid items-center gap-x-6 gap-y-3 border-t border-slate-200 py-5 transition-colors hover:bg-white/70 md:grid-cols-[3rem_2.5rem_1fr_auto] md:px-3">
+      <span className="hidden font-mono text-xs text-slate-400 md:block">{String(index + 1).padStart(2, "0")}</span>
+      <TrackIcon slug={track.slug} name={track.name} mono="#0b5a3e" size={28} />
+      <div>
+        <h3 className="font-display text-xl">{track.name}</h3>
+        <p className="mt-0.5 text-sm text-slate-600">{track.tagline}</p>
       </div>
-      <div className="flex flex-1 flex-col p-4">
-        <p className="flex-1 text-sm text-slate-600">{track.tagline}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link to={`/learn/${track.slug}`} className={`${btn} bg-green-500`}>
-            Belajar {short}
+      <div className="flex items-center gap-5 text-sm">
+        {track.exercise_count > 0 && (
+          <Link to={`/learn/${track.slug}/exercises`} className="text-slate-600 underline-offset-4 hover:text-green-700 hover:underline">
+            Latihan ({track.exercise_count})
           </Link>
-          {track.exercise_count > 0 && (
-            <Link to={`/learn/${track.slug}/exercises`} className={`${btn} bg-white hover:bg-green-100`}>
-              Latihan ({track.exercise_count})
-            </Link>
-          )}
-        </div>
+        )}
+        <Link
+          to={`/learn/${track.slug}`}
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-900 px-4 py-1.5 font-medium transition-colors group-hover:bg-slate-900 group-hover:text-white"
+        >
+          Belajar {short} <ArrowRight size={14} />
+        </Link>
       </div>
-    </article>
+    </li>
   );
 }
 
@@ -71,101 +58,102 @@ export default function LearnHomePage() {
   const first = tracks?.[0];
 
   return (
-    <div className="min-h-screen font-sans text-slate-900">
+    <div className="min-h-screen bg-paper text-slate-900">
       <Navbar />
 
       {/* HERO */}
-      <section className="relative overflow-hidden border-b-2 border-slate-900 bg-green-100">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-green-300/60" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-green-200" />
-        <div className="relative mx-auto grid max-w-[1180px] items-center gap-8 px-5 py-14 md:grid-cols-[1.1fr_.9fr]">
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-green-100/70 blur-3xl" />
+        <div className="relative mx-auto grid max-w-[1180px] items-center gap-12 px-5 pb-16 pt-14 md:grid-cols-[1.05fr_.95fr] md:pt-20">
           <div>
-            <p className="mb-3 inline-block rounded-md border-2 border-slate-900 bg-green-500 px-3 py-1 text-xs font-bold tracking-wide">
-              BELAJAR · LATIHAN · KUIS
-            </p>
-            <h1 className="font-display text-4xl font-bold leading-tight md:text-5xl">
-              Belajar coding dengan <span className="rounded-md bg-green-500 px-2">praktik langsung.</span>
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-green-700">Belajar coding</p>
+            <h1 className="text-[2.5rem] leading-[1.1] md:text-[3.4rem]">
+              Belajar coding lewat <span className="text-green-700">praktik</span>, bukan hafalan.
             </h1>
-            <p className="mt-4 max-w-xl text-slate-700">
-              Baca materi singkat, coba kodenya di editor, kerjakan latihan dan kuis, lalu pantau
-              progres belajarmu. Tanya asisten AI kapan saja saat buntu.
+            <p className="mt-6 max-w-lg text-[1.05rem] leading-relaxed text-slate-600">
+              Baca materi singkat, jalankan kodenya di editor, lalu kerjakan latihan dan kuis.
+              Progresmu tersimpan, dan asisten siap membantu saat kamu buntu.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-5">
               {first && (
-                <Link to={`/learn/${first.slug}`} className={`${btn} bg-slate-900 text-white`}>
-                  Mulai belajar
+                <Link
+                  to={`/learn/${first.slug}`}
+                  className="inline-flex items-center gap-2 rounded-full bg-green-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800"
+                >
+                  Mulai belajar <ArrowRight size={16} />
                 </Link>
               )}
-              <Link to="/playground" className={`${btn} bg-white hover:bg-green-200`}>
+              <Link to="/playground" className="text-sm font-medium underline decoration-slate-300 underline-offset-[6px] hover:decoration-green-700">
                 Buka Playground
               </Link>
             </div>
           </div>
-          <div className="rounded-lg border-2 border-slate-900 bg-white p-3 shadow-xl">
-            <LiveCodeEditor />
+          <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+            <HeroCode />
           </div>
         </div>
       </section>
 
-      {/* FITUR */}
-      <section className="mx-auto grid max-w-[1180px] gap-4 px-5 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map(({ icon: Icon, title, text, bg, fg }) => (
-          <div key={title} className={`rounded-lg border-2 border-slate-900 p-5 shadow-md ${bg} ${fg}`}>
-            <Icon size={26} />
-            <h3 className="mt-3 font-display text-lg font-bold">{title}</h3>
-            <p className="mt-1 text-sm opacity-90">{text}</p>
-          </div>
-        ))}
+      {/* PRINSIP */}
+      <section className="border-y border-slate-200 bg-white/60">
+        <div className="mx-auto grid max-w-[1180px] gap-8 px-5 py-10 sm:grid-cols-2 lg:grid-cols-4">
+          {PRINSIP.map((p) => (
+            <div key={p.no}>
+              <span className="font-mono text-xs text-green-700">{p.no}</span>
+              <h3 className="mt-2 font-display text-lg">{p.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{p.text}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* JALUR BELAJAR */}
-      <section className="border-y-2 border-slate-900 bg-green-50">
-        <div className="mx-auto max-w-[1180px] px-5 py-12">
-          <h2 className="mb-6 font-display text-2xl font-bold">Jalur belajar</h2>
-
-          {!tracks && !error && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="topics-loading">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-48 animate-pulse rounded-lg border-2 border-slate-200 bg-white" />
-              ))}
-            </div>
-          )}
-          {error && !tracks && (
-            <p className="rounded-lg border-2 border-slate-900 bg-green-100 p-4 text-sm">
-              Gagal memuat topik: {error}
-            </p>
-          )}
-          {tracks && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {tracks.map((t, i) => (
-                <TrackCard key={t.slug} track={t} index={i} />
-              ))}
-            </div>
-          )}
+      <section className="mx-auto max-w-[1180px] px-5 py-16">
+        <div className="mb-6 flex items-end justify-between">
+          <h2 className="text-3xl">Jalur belajar</h2>
+          {tracks && <span className="text-sm text-slate-500">{tracks.length} topik</span>}
         </div>
+
+        {!tracks && !error && (
+          <ul data-testid="topics-loading">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className="h-20 animate-pulse border-t border-slate-200" />
+            ))}
+          </ul>
+        )}
+        {error && !tracks && (
+          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+            Gagal memuat topik: {error}
+          </p>
+        )}
+        {tracks && (
+          <ul className="border-b border-slate-200">
+            {tracks.map((t, i) => (
+              <TrackRow key={t.slug} track={t} index={i} />
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* AJAKAN */}
-      <section className="bg-green-500">
-        <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-between gap-4 px-5 py-10 text-center md:flex-row md:text-left">
+      <section className="mx-auto max-w-[1180px] px-5 pb-4">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-green-800 px-8 py-10 text-green-50 md:flex-row md:items-center md:px-12">
           <div>
-            <h2 className="font-display text-2xl font-bold">Siap mulai belajar hari ini?</h2>
-            <p className="mt-1 text-sm">Pilih satu jalur, kerjakan satu bab, dan lihat progresmu naik.</p>
+            <h2 className="text-3xl text-white">Mulai dari satu bab hari ini.</h2>
+            <p className="mt-2 max-w-md text-green-100/80">Pilih satu jalur dan kerjakan perlahan. Progresmu akan menyusul.</p>
           </div>
-          <div className="flex gap-3">
-            {first && (
-              <Link to={`/learn/${first.slug}`} className={`${btn} bg-slate-900 text-white`}>
-                Mulai sekarang
-              </Link>
-            )}
-            <Link to="/playground" className={`${btn} bg-white`}>
-              Coba Playground
+          {first && (
+            <Link
+              to={`/learn/${first.slug}`}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-paper px-6 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-white"
+            >
+              Mulai sekarang <ArrowRight size={16} />
             </Link>
-          </div>
+          )}
         </div>
       </section>
 
-      <TutorialFooter className="" />
+      <TutorialFooter />
     </div>
   );
 }

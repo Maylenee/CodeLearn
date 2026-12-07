@@ -141,7 +141,7 @@ export default function TutorialPage() {
     navigate(firstLesson ? `/learn/${slug}/${firstLesson.slug}` : `/learn/${slug}`);
 
   return (
-    <div className="font-sans text-[#111c26] bg-white min-h-screen">
+    <div className="font-sans text-[#1a1d1a] bg-white min-h-screen">
       <Navbar
       />
       <LangTabs />
@@ -150,7 +150,7 @@ export default function TutorialPage() {
       <div className="flex flex-col lg:flex-row gap-8 px-6 py-8">
         {/* LEFT SIDEBAR (chapter nav) */}
         <aside className="w-full lg:w-64 shrink-0 order-1">
-          <div className="lg:sticky lg:top-[124px] flex flex-col gap-6">
+          <div className="lg:sticky lg:top-[7.75rem] flex flex-col gap-6">
             <TutorialSidebar
               items={sidebarItems}
               title={`${name.toUpperCase()} TUTORIAL`}
@@ -241,7 +241,7 @@ export default function TutorialPage() {
             knowledge.
           </p>
 
-          <div className="mt-4 bg-[#111c26] text-white rounded-lg p-6 text-center">
+          <div className="mt-4 bg-[#1a1d1a] text-white rounded-lg p-6 text-center">
             <p className="text-lg font-bold">Exercise</p>
             <p className="text-sm text-slate-300 mt-2">
               {firstExercise
@@ -353,7 +353,7 @@ export default function TutorialPage() {
           <div className="flex items-center justify-between mt-10 pt-6 border-t border-slate-200">
             <Link
               to="/"
-              className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-[#111c26]"
+              className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-[#1a1d1a]"
             >
               <ArrowLeft size={14} /> Home
             </Link>

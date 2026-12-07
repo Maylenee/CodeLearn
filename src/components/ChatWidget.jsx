@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { MessageCircle, X, Send } from "lucide-react";
@@ -6,12 +7,65 @@ import { MessageCircle, X, Send } from "lucide-react";
 const CID_KEY = "codelearn_chat_conversation";
 const HISTORY_KEY = "codelearn_chat_history";
 
-const SUGGESTIONS = [
-  "Jelaskan perbedaan div dan span",
-  "Buat contoh form HTML sederhana",
-  "Apa itu CSS Flexbox?",
-  "Kenapa kode JavaScript saya tidak jalan?",
-];
+const TOPIC_NAMES = {
+  html: "HTML", css: "CSS", javascript: "JavaScript", js: "JavaScript", python: "Python", sql: "SQL",
+  php: "PHP", java: "Java", c: "C", cpp: "C++", csharp: "C#", react: "React", typescript: "TypeScript",
+  bootstrap: "Bootstrap", jquery: "jQuery", nodejs: "Node.js", git: "Git", mysql: "MySQL", xml: "XML",
+};
+
+function topicName(slug) {
+  const k = slug.toLowerCase();
+  if (TOPIC_NAMES[k]) return TOPIC_NAMES[k];
+  if (k.length <= 3) return k.toUpperCase();
+  return k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, " ");
+}
+
+// Konteks chat mengikuti halaman: beranda = tentang situs, /learn/:slug = topik itu, /playground = editor.
+function getScope(pathname) {
+  const m = pathname.match(/^\/learn\/([^/]+)/);
+  if (m) {
+    const slug = decodeURIComponent(m[1]);
+    return { type: "topic", slug, name: topicName(slug), key: `topic:${slug}` };
+  }
+  if (pathname.startsWith("/playground")) return { type: "playground", name: "Playground", key: "playground" };
+  return { type: "home", name: "CodeLearn", key: "home" };
+}
+
+function getWelcome(scope) {
+  if (scope.type === "topic") {
+    const n = scope.name;
+    return {
+      title: `Lagi belajar ${n}?`,
+      text: `Tanya konsep, minta contoh kode, atau bahas error ${n}-mu.`,
+      sub: `Fokus: ${n}`,
+      suggestions: [
+        `Jelaskan dasar-dasar ${n} untuk pemula`,
+        `Beri contoh kode ${n} yang sederhana`,
+        `Apa kesalahan umum pemula di ${n}?`,
+        `Bagaimana cara latihan ${n} yang efektif?`,
+      ],
+    };
+  }
+  if (scope.type === "playground") {
+    return {
+      title: "Lagi di Playground?",
+      text: "Tempel kodemu, atau tanyakan kenapa hasilnya belum sesuai.",
+      sub: "Fokus: Playground",
+      suggestions: ["Kenapa kodeku tidak jalan?", "Beri contoh kode kecil untuk dicoba", "Jelaskan pesan error ini"],
+    };
+  }
+  return {
+    title: "Halo, aku Q, asisten CodeLearn.",
+    text: "Tanya soal situs ini: jalur belajar, cara kerja latihan dan kuis, atau mau mulai dari mana.",
+    sub: "Tentang CodeLearn",
+    suggestions: [
+      "Apa saja yang bisa dipelajari di sini?",
+      "Bagaimana cara kerja latihan dan kuis?",
+      "Aku pemula, sebaiknya mulai dari mana?",
+      "Apa bedanya Playground dengan materi?",
+    ],
+  };
+}
 
 function nowTime() {
   return new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -25,26 +79,28 @@ function generateConversationId() {
   return `conv_${rand.slice(0, 30)}`;
 }
 
-function loadConversationId() {
-  let cid = localStorage.getItem(CID_KEY);
+// Riwayat dan sesi percakapan dipisah per konteks, jadi chat beranda tidak bercampur dengan chat HTML.
+function loadConversationId(key) {
+  const k = `${CID_KEY}:${key}`;
+  let cid = localStorage.getItem(k);
   if (!cid) {
     cid = generateConversationId();
-    localStorage.setItem(CID_KEY, cid);
+    localStorage.setItem(k, cid);
   }
   return cid;
 }
 
-function loadHistory() {
+function loadHistory(key) {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = localStorage.getItem(`${HISTORY_KEY}:${key}`);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-function saveHistory(messages) {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(messages.slice(-100)));
+function saveHistory(key, messages) {
+  localStorage.setItem(`${HISTORY_KEY}:${key}`, JSON.stringify(messages.slice(-100)));
 }
 
 function getPageContext() {
@@ -59,9 +115,17 @@ function getPageContext() {
 }
 
 export default function ChatWidget() {
+  const { pathname } = useLocation();
+  const scope = useMemo(() => getScope(pathname), [pathname]);
   const [open, setOpen] = useState(false);
+  // key = scope.key: pindah konteks (beranda -> HTML) memuat chat yang sesuai, jendela tetap terbuka.
+  return <ChatPanel key={scope.key} scope={scope} open={open} setOpen={setOpen} />;
+}
+
+function ChatPanel({ scope, open, setOpen }) {
+  const welcome = getWelcome(scope);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState(loadHistory);
+  const [messages, setMessages] = useState(() => loadHistory(scope.key));
   const [sending, setSending] = useState(false);
   const [streamingReply, setStreamingReply] = useState(null);
   const messagesRef = useRef(null);
@@ -72,8 +136,8 @@ export default function ChatWidget() {
   }, [messages, sending, streamingReply, open]);
 
   useEffect(() => {
-    saveHistory(messages);
-  }, [messages]);
+    saveHistory(scope.key, messages);
+  }, [messages, scope.key]);
 
   useEffect(() => {
     if (!streamingReply) return;
@@ -108,9 +172,13 @@ export default function ChatWidget() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Makers-Conversation-Id": loadConversationId(),
+          "Makers-Conversation-Id": loadConversationId(scope.key),
         },
-        body: JSON.stringify({ message, pageContext: getPageContext() }),
+        body: JSON.stringify({
+          message,
+          pageContext: getPageContext(),
+          scope: { type: scope.type, slug: scope.slug, name: scope.name },
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -143,7 +211,7 @@ export default function ChatWidget() {
               </div>
               <div>
                 <p className="text-sm font-bold leading-tight">Q — Asisten Belajar</p>
-                <p className="text-[11px] text-emerald-100 leading-tight">CodeLearn · Online</p>
+                <p className="text-[11px] text-emerald-100 leading-tight">{welcome.sub}</p>
               </div>
             </div>
             <button
@@ -161,13 +229,11 @@ export default function ChatWidget() {
             {messages.length === 0 && !sending ? (
               <div className="text-center text-slate-400 text-sm py-6">
                 <p className="font-semibold text-slate-500">
-                  Halo, selamat datang di CodeLearn. 👋
+                  {welcome.title}
                 </p>
-                <p className="mt-1 px-6">
-                  Tanya apa saja seputar HTML, CSS, JavaScript, atau topik coding lainnya.
-                </p>
+                <p className="mt-1 px-6">{welcome.text}</p>
                 <div className="flex flex-col gap-2 items-stretch mt-5">
-                  {SUGGESTIONS.map((s) => (
+                  {welcome.suggestions.map((s) => (
                     <button
                       key={s}
                       type="button"

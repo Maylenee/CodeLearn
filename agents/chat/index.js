@@ -84,8 +84,24 @@ function toChatMessages(history) {
   return out;
 }
 
-function buildSystemPrompt(env, pageContext) {
-  let prompt = env.SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT;
+const clean = (v, n = 40) => String(v ?? "").replace(/[\r\n`]/g, " ").trim().slice(0, n);
+
+// Fokus jawaban mengikuti halaman: beranda = tentang situs, topik = bahasa/topik itu, playground = editor.
+function buildScopePrompt(scope) {
+  if (!scope || typeof scope !== "object") return "";
+  const type = clean(scope.type, 12);
+  const name = clean(scope.name);
+  if (type === "topic" && name) {
+    return `\n\n---\n## Fokus Percakapan\nPengguna sedang belajar **${name}**. Jadikan ${name} topik default: jawab, jelaskan, dan beri contoh kode dalam ${name}, kecuali pengguna jelas menanyakan hal lain. Kalau pertanyaannya di luar ${name}, tetap bantu singkat lalu tawarkan kembali ke ${name}.`;
+  }
+  if (type === "playground") {
+    return "\n\n---\n## Fokus Percakapan\nPengguna sedang di Playground (editor kode). Bantu soal kode yang dia tulis: kenapa hasilnya tidak sesuai, cara memperbaiki error, dan contoh kecil yang bisa langsung dicoba.";
+  }
+  return "\n\n---\n## Fokus Percakapan\nPengguna sedang di beranda/area umum CodeLearn. Fokus jawab tentang situsnya: jalur belajar yang tersedia (HTML, CSS, JavaScript, dan lainnya), materi per bab, Playground untuk mencoba kode, latihan dan kuis, serta progres belajar. Bantu pemula memilih titik mulai dan arahkan ke jalur yang cocok. Jangan membahas satu bahasa terlalu dalam kecuali diminta; kalau diminta, jawab lalu sarankan membuka jalur belajarnya.";
+}
+
+function buildSystemPrompt(env, pageContext, scope) {
+  let prompt = (env.SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT) + buildScopePrompt(scope);
   if (
     pageContext &&
     typeof pageContext === "object" &&
@@ -163,6 +179,7 @@ export async function onRequest(context) {
   const env = context.env ?? {};
   const conversationId = context.conversation_id || body.conversation_id || "";
   const pageContext = body.pageContext;
+  const scope = body.scope;
 
   try {
     // 1) Simpan pesan user (conversation storage, fallback memori in-proses).
@@ -174,7 +191,7 @@ export async function onRequest(context) {
     // 3) Panggil model via AI Gateway.
     const reply = await chatCompletion(
       env,
-      buildSystemPrompt(env, pageContext),
+      buildSystemPrompt(env, pageContext, scope),
       toChatMessages(history)
     );
 

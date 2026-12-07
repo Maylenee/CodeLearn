@@ -18,7 +18,7 @@ function InlineCode({ children }) {
 function makeComponents() {
   return {
     pre: ({ children }) => (
-      <pre className="bg-[#111c26] text-slate-100 rounded-md p-4 font-mono text-[13px] leading-6 overflow-x-auto my-4">
+      <pre className="bg-[#1a1d1a] text-slate-100 rounded-md p-4 font-mono text-[13px] leading-6 overflow-x-auto my-4">
         {children}
       </pre>
     ),
@@ -102,7 +102,7 @@ export default function ReferencePage() {
 
       <div className="flex flex-col lg:flex-row gap-8 px-6 py-8">
         <aside className="w-full lg:w-64 shrink-0 lg:order-1">
-          <div className="lg:sticky lg:top-[124px] flex flex-col gap-6">
+          <div className="lg:sticky lg:top-[7.75rem] flex flex-col gap-6">
             <TutorialSidebar
               items={sidebarItems}
               title={`${name.toUpperCase()} REFERENCE`}

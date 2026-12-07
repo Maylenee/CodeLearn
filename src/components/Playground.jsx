@@ -205,7 +205,7 @@ export default function Playground({
   }
 
   return (
-    <div className="font-sans text-[#111c26] bg-white min-h-screen flex flex-col">
+    <div className="font-sans text-[#1a1d1a] bg-white min-h-screen flex flex-col">
       <Navbar
       />
 

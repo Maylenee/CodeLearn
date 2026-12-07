@@ -18,7 +18,7 @@ export const onRequestGet = async ({ request, env }) => {
   try {
     const [{ rows: certs }, { rows: exams }] = await Promise.all([
       db.execute(
-        `SELECT c.id, c.track_id, c.full_name, c.quiz_score, c.issued_at,
+        `SELECT c.id, c.track_id, c.full_name, c.quiz_score, c.certificate_text, c.issued_at,
                 t.name AS trackName, t.slug AS trackSlug, t.color, t.icon_svg
          FROM certificates c
          LEFT JOIN tracks t ON t.id = c.track_id
@@ -39,16 +39,17 @@ export const onRequestGet = async ({ request, env }) => {
       certificates: certs.map((c) => ({
         id: c.id,
         trackId: c.track_id,
-        trackName: c.trackName,
-        trackSlug: c.trackSlug,
+        trackName: c.trackName ?? c.trackname,
+        trackSlug: c.trackSlug ?? c.trackslug,
         fullName: c.full_name,
         quizScore: c.quiz_score,
+        certificateText: c.certificate_text,
         issuedAt: c.issued_at,
         color: c.color,
         iconSvg: c.icon_svg,
       })),
       exams: exams.map((e) => ({
-        trackId: e.trackId,
+        trackId: e.trackId ?? e.trackid,
         slug: e.slug,
         name: e.name,
         color: e.color,

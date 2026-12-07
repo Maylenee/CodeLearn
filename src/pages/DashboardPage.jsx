@@ -433,7 +433,7 @@ function MyLearningCard({ learning = [], user, onOpenChallenges, onOpenExam }) {
   const isCompleted = selected.percent >= 100;
 
   return (
-    <section className="w-full max-w-5xl mx-auto rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+    <section className="w-full rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
       <h2 className="text-xl font-bold text-slate-900 mb-6">My Learning</h2>
 
       <div
@@ -645,12 +645,11 @@ export default function DashboardPage() {
   // Breakout stars = same as highest weekly XP (top performers this week).
   const breakoutXp = highestXp;
 
-  const rightExtras = null;
 
   // --- Challenges panel (list of sections) ---
   if (view === "challenges") {
     return (
-      <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+      <AccountLayout active="Dashboard">
         <CodeChallenges
           userId={userId}
           onBack={() => setView("home")}
@@ -666,7 +665,7 @@ export default function DashboardPage() {
   // --- Challenge code editor for a single section ---
   if (view === "challenge-editor") {
     return (
-      <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+      <AccountLayout active="Dashboard">
         <ChallengeCodeEditor
           userId={userId}
           challenge={activeChallenge}
@@ -679,7 +678,7 @@ export default function DashboardPage() {
   // --- Test & Exam panel ---
   if (view === "exam") {
     return (
-      <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+      <AccountLayout active="Dashboard">
         <TestAndExam
           userId={userId}
           onBack={() => setView("home")}
@@ -701,7 +700,7 @@ export default function DashboardPage() {
 
   // --- Default dashboard home ---
   return (
-    <AccountLayout active="Dashboard" rightExtras={rightExtras}>
+    <AccountLayout active="Dashboard">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <div className="flex items-center gap-2">
           <h1 className="text-[24px] font-bold text-slate-900">Hi, {firstName || "there"}!</h1>

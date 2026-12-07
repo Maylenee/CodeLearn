@@ -1,74 +1,79 @@
 @import "tailwindcss";
 
 /* ───────────────────────────────────────────────────────────────
-   Tema CodeLearn — warna dari logo (hijau + ink gelap), gaya PMI. Seluruh kelas Tailwind slate/green/
-   emerald dipetakan ulang di sini, jadi komponen tidak perlu diubah.
-   Gaya: kotak datar, garis tegas, bayangan keras.
+   Tema CodeLearn — editorial & tenang: kertas gading, tinta hangat,
+   hijau hutan (turunan hijau logo). Satu keluarga huruf: Plus Jakarta Sans, garis tipis,
+   bayangan lembut. Kelas Tailwind slate/green/emerald dipetakan di sini,
+   jadi seluruh komponen ikut berubah tanpa diedit satu per satu.
    ─────────────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-  --font-display: "Balsamiq Sans", "Comic Neue", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* netral: slate -> ink gelap dari logo CodeLearn */
-  --color-slate-50: #f6f8f9;
-  --color-slate-100: #edf1f3;
-  --color-slate-200: #dde4e8;
-  --color-slate-300: #c1cbd2;
-  --color-slate-400: #93a1ac;
-  --color-slate-500: #6b7c8a;
-  --color-slate-600: #4a5d6c;
-  --color-slate-700: #2f4252;
-  --color-slate-800: #1b2a36;
-  --color-slate-900: #111c26;
-  --color-slate-950: #0b131a;
+  /* netral hangat (batu/gading) */
+  --color-slate-50: #f8f6f1;
+  --color-slate-100: #f0ece3;
+  --color-slate-200: #e2dccf;
+  --color-slate-300: #cfc7b6;
+  --color-slate-400: #a59d8c;
+  --color-slate-500: #7d766a;
+  --color-slate-600: #5d574d;
+  --color-slate-700: #433f38;
+  --color-slate-800: #2b2925;
+  --color-slate-900: #1a1d1a;
+  --color-slate-950: #0f110f;
 
-  /* aksen: green & emerald -> hijau logo CodeLearn */
-  --color-green-50: #e8faf2;
-  --color-green-100: #cdf3e2;
-  --color-green-200: #9fe6c8;
-  --color-green-300: #5fd4a6;
-  --color-green-400: #22c48a;
-  --color-green-500: #0fb874;
-  --color-green-600: #0a9d63;
-  --color-green-700: #087a4f;
-  --color-green-800: #065c3b;
-  --color-green-900: #04432b;
-  --color-emerald-50: #e8faf2;
-  --color-emerald-100: #cdf3e2;
-  --color-emerald-200: #9fe6c8;
-  --color-emerald-300: #5fd4a6;
-  --color-emerald-400: #22c48a;
-  --color-emerald-500: #0fb874;
-  --color-emerald-600: #0a9d63;
-  --color-emerald-700: #087a4f;
-  --color-emerald-800: #065c3b;
-  --color-emerald-900: #04432b;
+  /* hijau hutan */
+  --color-green-50: #eef6f1;
+  --color-green-100: #d7ebe0;
+  --color-green-200: #afd6c1;
+  --color-green-300: #7cbb9c;
+  --color-green-400: #3f9a73;
+  --color-green-500: #14855c;
+  --color-green-600: #0e6e4b;
+  --color-green-700: #0b5a3e;
+  --color-green-800: #094631;
+  --color-green-900: #073626;
+  --color-emerald-50: #eef6f1;
+  --color-emerald-100: #d7ebe0;
+  --color-emerald-200: #afd6c1;
+  --color-emerald-300: #7cbb9c;
+  --color-emerald-400: #3f9a73;
+  --color-emerald-500: #14855c;
+  --color-emerald-600: #0e6e4b;
+  --color-emerald-700: #0b5a3e;
+  --color-emerald-800: #094631;
+  --color-emerald-900: #073626;
 
-  /* bentuk: sudut kecil + bayangan keras ala PMI */
+  --color-paper: #f8f6f1;
+
+  /* bentuk: sudut sedang, bayangan lembut */
   --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 8px;
-  --radius-3xl: 10px;
-  --shadow-sm: 2px 2px 0 #111c26;
-  --shadow-md: 3px 3px 0 #111c26;
-  --shadow-lg: 3px 3px 0 #111c26;
-  --shadow-xl: 4px 4px 0 #111c26;
-  --shadow-2xl: 5px 5px 0 #111c26;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --shadow-sm: 0 1px 2px rgb(26 29 26 / 0.06);
+  --shadow-md: 0 4px 14px -4px rgb(26 29 26 / 0.12);
+  --shadow-lg: 0 10px 28px -10px rgb(26 29 26 / 0.18);
+  --shadow-xl: 0 18px 44px -14px rgb(26 29 26 / 0.22);
+  --shadow-2xl: 0 28px 60px -18px rgb(26 29 26 / 0.28);
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  /* Skala dasar 90%: seluruh ukuran berbasis rem (teks, jarak, komponen) ikut mengecil. */
+  html { font-size: 90%; -webkit-text-size-adjust: 100%; }
   body {
     font-family: var(--font-sans);
-    color: #111c26;
-    background: #f6faf8;
+    color: #1a1d1a;
+    background: #f8f6f1;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { font-family: var(--font-display); }
-  ::selection { background: #9fe6c8; }
-  :focus-visible { outline: 3px solid #111c26; outline-offset: 2px; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.025em; }
+  ::selection { background: #afd6c1; }
+  :focus-visible { outline: 2px solid #0e6e4b; outline-offset: 2px; border-radius: 4px; }
   button:not(:disabled) { cursor: pointer; }
 }
 
@@ -82,11 +87,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+  *:not(.hero-caret):not(.hero-pop) { animation: none !important; transition: none !important; }
 }
 
 .chat-md {
-  color: #111c26;
+  color: #1a1d1a;
   line-height: 1.55;
   overflow-wrap: break-word;
 }
@@ -135,18 +140,18 @@
 }
 
 .chat-md a {
-  color: #0a9d63;
+  color: #0e6e4b;
   text-decoration: underline;
 }
 
 .chat-md strong {
   font-weight: 700;
-  color: #111c26;
+  color: #1a1d1a;
 }
 
 .chat-md code {
-  background: #e6f5ee;
-  color: #111c26;
+  background: #f0ece3;
+  color: #1a1d1a;
   padding: 0.1em 0.35em;
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -154,8 +159,8 @@
 }
 
 .chat-md pre {
-  background: #111c26;
-  color: #e6f5ee;
+  background: #1a1d1a;
+  color: #f0ece3;
   padding: 0.75rem 1rem;
   border-radius: 8px;
   overflow-x: auto;
@@ -173,7 +178,7 @@
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: #0fb874;
+  background: #d7ebe0;
   display: inline-block;
   animation: chat-bounce 1.2s infinite ease-in-out;
 }
@@ -200,4 +205,25 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* Kursor berkedip di kartu kode beranda */
+.hero-caret {
+  display: inline-block;
+  width: 7px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: #7cbb9c;
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+
+/* Elemen hasil di kartu kode muncul dengan halus */
+.hero-pop { animation: hero-pop .35s ease-out both; }
+@keyframes hero-pop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }

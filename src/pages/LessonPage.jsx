@@ -285,7 +285,7 @@ function parsePageStructure(raw) {
 /** Video block, only rendered when the lesson actually has a video. */
 function LessonVideo({ title, embedUrl }) {
   return (
-    <div className="bg-[#111c26] rounded-md p-6 text-center my-8">
+    <div className="bg-[#1a1d1a] rounded-md p-6 text-center my-8">
       <p className="text-white text-[15px] font-semibold mb-4">Video: {title}</p>
       {embedUrl ? (
         <div className="rounded-md overflow-hidden aspect-video">
@@ -617,14 +617,14 @@ export default function LessonPage() {
   }, [lessons, slug, name, quizzes, exercises, references, loading, lessonSlug]);
 
   return (
-    <div className="font-sans text-[#111c26] bg-white min-h-screen">
+    <div className="font-sans text-[#1a1d1a] bg-white min-h-screen">
       <Navbar
       />
       <LangTabs />
 
       <div className="flex flex-col lg:flex-row gap-8 px-6 py-8">
         <aside className="w-full lg:w-64 shrink-0 order-1">
-          <div className="lg:sticky lg:top-[124px] flex flex-col gap-6">
+          <div className="lg:sticky lg:top-[7.75rem] flex flex-col gap-6">
             <TutorialSidebar
               items={sidebarItems || []}
               title={`${name.toUpperCase()} TUTORIAL`}
@@ -655,7 +655,7 @@ export default function LessonPage() {
           ) : (
             <>
               <div className="mb-6 flex items-start justify-between gap-4">
-                <h1 className="text-3xl font-black text-[#111c26]">{lesson?.title}</h1>
+                <h1 className="text-3xl font-black text-[#1a1d1a]">{lesson?.title}</h1>
                 <button
                   type="button"
                   onClick={handleBookmark}
@@ -710,7 +710,7 @@ export default function LessonPage() {
               {(exercises.length > 0 || quizzes.length > 0) && (
                 <div className="mt-10 grid gap-4 md:grid-cols-2">
                   {exercises.length > 0 && (
-                    <div className="bg-[#111c26] rounded-lg p-6 text-white">
+                    <div className="bg-[#1a1d1a] rounded-lg p-6 text-white">
                       <p className="text-lg font-bold">{name} Exercises</p>
                       <p className="text-sm text-slate-300 mt-1">
                         Test your {name} knowledge with the chapter exercises.

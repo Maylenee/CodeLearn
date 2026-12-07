@@ -1,66 +1,130 @@
-// GET  /api/dashboard/exam?userId=123&mode=skill-test|certification
-//      -> { questions, estimatedMinutes, rank, lastResult }
+// GET  /api/dashboard/exam?userId=123&mode=skill-test|certification&trackId=...
+//      -> { questions, estimatedMinutes, rank, lastResult, track }
 //      (questions are returned WITHOUT the `correct` answers)
 //
 // POST /api/dashboard/exam
-//      body: { userId, mode, answers: [{ questionId, selected: [] }] }
-//      -> { score, total, percent, rank }
+//      body: { userId, mode, trackId?, answers: [{ questionId, selected: [] }] }
+//      -> { score, total, percent, rank, certificate? }
 //
-// Cloudflare Pages Functions handlers (same shape as /api/dashboard.js).
-//
-// Question bank is still an in-memory placeholder — fine, since it's
-// static data. Results, however, are NOT persisted to a database yet:
-// `resultsStore` is a module-level Map, which only survives for the
-// lifetime of a single Worker isolate. On Cloudflare that isolate can be
-// recycled or spread across edge locations at any time, so a user's
-// exam result can "disappear" between requests. Swap `resultsStore` for
-// a real DB table (e.g. `exam_results`) via `requireDb(env)` before
-// relying on this in production — see the TODO markers below.
+// Semua soal berbentuk pilihan ganda satu jawaban (A-E). Untuk mode
+// `certification`, sertifikat di-upsert ke tabel `certificates` setelah ujian
+// selesai sehingga muncul di /dashboard/certificates.
 
-import { json, requireDb } from '../_shared.js';
+import { json, requireDb, ulid } from '../_shared.js';
 
 export const onRequestOptions = () => new Response(null, { status: 204 });
 
 const QUESTION_BANKS = {
   'skill-test': [
     {
-      id: 'q1',
-      prompt: 'Which of these HTML tags are used to format the text as bold and em-phasized?',
-      hint: 'More than 1 of the options are correct.',
-      options: ['<i> and <b>', '<bold> and <mark>', '<p> and <strong>', '<b> and <em>'],
-      correct: ['<b> and <em>'],
+      id: 's1',
+      prompt: 'Tag HTML manakah yang digunakan untuk membuat teks menjadi tebal?',
+      options: ['<i>', '<b>', '<u>', '<p>', '<br>'],
+      correct: ['<b>'],
     },
     {
-      id: 'q2',
-      prompt: 'Which HTML element is used to define the title of a document?',
-      options: ['<meta>', '<title>', '<head>', '<h1>'],
-      correct: ['<title>'],
+      id: 's2',
+      prompt: 'Tag manakah yang digunakan untuk membuat paragraf?',
+      options: ['<para>', '<pg>', '<p>', '<text>', '<div>'],
+      correct: ['<p>'],
     },
     {
-      id: 'q3',
-      prompt: 'Which attribute makes an <img> accessible to screen readers?',
-      options: ['src', 'alt', 'title', 'longdesc'],
+      id: 's3',
+      prompt: 'Tag manakah yang digunakan untuk membuat daftar berbutir (bullet)?',
+      options: ['<ol>', '<ul>', '<li>', '<dl>', '<list>'],
+      correct: ['<ul>'],
+    },
+    {
+      id: 's4',
+      prompt: 'Bagaimana cara membuat checkbox pada HTML?',
+      options: [
+        '<input type="check">',
+        '<checkbox>',
+        '<input type="checkbox">',
+        '<check>',
+        '<input checkbox>',
+      ],
+      correct: ['<input type="checkbox">'],
+    },
+    {
+      id: 's5',
+      prompt: 'Atribut manakah yang digunakan untuk memberi teks alternatif pada gambar?',
+      options: ['title', 'src', 'alt', 'longdesc', 'href'],
       correct: ['alt'],
     },
   ],
   certification: [
     {
       id: 'c1',
-      prompt: 'What does DOCTYPE declare?',
+      prompt: 'Apa kepanjangan dari HTML?',
       options: [
-        "The character encoding of the page",
-        'The HTML version/standard the page follows',
-        "The page's default language",
-        "The page's viewport size",
+        'HyperText Markup Language',
+        'High Text Markup Language',
+        'HyperTabular Markup Language',
+        'Home Tool Markup Language',
+        'Hyperlink Text Machine Language',
       ],
-      correct: ['The HTML version/standard the page follows'],
+      correct: ['HyperText Markup Language'],
     },
     {
       id: 'c2',
-      prompt: 'Which elements are valid semantic HTML5 elements?',
-      hint: 'More than 1 of the options are correct.',
-      options: ['<section>', '<div>', '<article>', '<span>'],
-      correct: ['<section>', '<article>'],
+      prompt: 'Tag manakah yang digunakan untuk membuat heading terbesar?',
+      options: ['<head>', '<h6>', '<h1>', '<heading>', '<title>'],
+      correct: ['<h1>'],
+    },
+    {
+      id: 'c3',
+      prompt: 'Atribut manakah yang menampilkan teks alternatif pada gambar?',
+      options: ['src', 'alt', 'title', 'href', 'class'],
+      correct: ['alt'],
+    },
+    {
+      id: 'c4',
+      prompt: 'Tag manakah yang digunakan untuk membuat hyperlink?',
+      options: ['<link>', '<a>', '<href>', '<url>', '<nav>'],
+      correct: ['<a>'],
+    },
+    {
+      id: 'c5',
+      prompt: 'Tag manakah yang digunakan untuk membuat baris baru?',
+      options: ['<lb>', '<newline>', '<br>', '<hr>', '<break>'],
+      correct: ['<br>'],
+    },
+    {
+      id: 'c6',
+      prompt: 'Tag manakah yang digunakan untuk membuat daftar bernomor?',
+      options: ['<ul>', '<ol>', '<li>', '<dl>', '<list>'],
+      correct: ['<ol>'],
+    },
+    {
+      id: 'c7',
+      prompt: 'Tag manakah yang digunakan untuk menyisipkan gambar?',
+      options: ['<image>', '<img>', '<picture>', '<src>', '<figure>'],
+      correct: ['<img>'],
+    },
+    {
+      id: 'c8',
+      prompt: 'Tag manakah yang digunakan untuk membuat tabel?',
+      options: ['<table>', '<tab>', '<grid>', '<tr>', '<td>'],
+      correct: ['<table>'],
+    },
+    {
+      id: 'c9',
+      prompt: 'Bagaimana cara membuka link di tab baru?',
+      options: [
+        'target="_blank"',
+        'href="_new"',
+        'rel="new"',
+        'open="new"',
+        'target="_self"',
+      ],
+      correct: ['target="_blank"'],
+    },
+    {
+      id: 'c10',
+      prompt: 'Tag manakah yang mendefinisikan judul dokumen HTML?',
+      options: ['<meta>', '<head>', '<title>', '<header>', '<h1>'],
+      correct: ['<title>'],
     },
   ],
 };
@@ -77,7 +141,8 @@ function computeRank(percent) {
 }
 
 function stripAnswers(question) {
-  const { correct, ...rest } = question;
+  const rest = { ...question };
+  delete rest.correct;
   return rest;
 }
 
@@ -85,11 +150,77 @@ function bankFor(mode) {
   return mode === 'certification' ? 'certification' : 'skill-test';
 }
 
-// TODO: replace with a real DB-backed lookup, e.g.:
-//   const { rows } = await db.execute(
-//     'SELECT * FROM exam_results WHERE user_id = ? AND mode = ?',
-//     [userId, mode]
-//   );
+async function resolveTrack(db, { trackId, trackSlug } = {}) {
+  if (trackId) {
+    const { rows } = await db.execute('SELECT id, name, slug FROM tracks WHERE id = ?', [trackId]);
+    if (rows[0]) return rows[0];
+  }
+  if (trackSlug) {
+    const { rows } = await db.execute('SELECT id, name, slug FROM tracks WHERE slug = ?', [trackSlug]);
+    if (rows[0]) return rows[0];
+  }
+  return null;
+}
+
+async function issueCertificate(db, { userId, trackRef, percent }) {
+  let track = await resolveTrack(db, trackRef);
+  if (!track) {
+    const { rows } = await db.execute(
+      'SELECT id, name, slug FROM tracks ORDER BY sort_order LIMIT 1'
+    );
+    track = rows[0];
+  }
+  if (!track) return null;
+
+  const { rows: users } = await db.execute(
+    'SELECT first_name, last_name, full_name, nickname FROM users WHERE id = ?',
+    [userId]
+  );
+  const user = users[0];
+  if (!user) return null;
+
+  const fullName =
+    user.nickname ||
+    [user.first_name, user.last_name].filter(Boolean).join(' ').trim() ||
+    user.full_name ||
+    'CodeLearn Learner';
+  const certificateText = `Sertifikat ini diberikan kepada ${fullName} karena telah berhasil menyelesaikan ujian sertifikasi ${track.name} dengan nilai ${percent}%.`;
+  const issuedAt = new Date().toISOString();
+
+  await db.execute(
+    `INSERT INTO certificates
+       (id, user_id, track_id, full_name, quiz_score, certificate_text, issued_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, track_id) DO UPDATE SET
+       full_name = excluded.full_name,
+       quiz_score = excluded.quiz_score,
+       certificate_text = excluded.certificate_text,
+       issued_at = excluded.issued_at`,
+    [ulid(), userId, track.id, fullName, percent, certificateText, issuedAt]
+  );
+
+  const { rows } = await db.execute(
+    `SELECT id, full_name, quiz_score, certificate_text, issued_at
+     FROM certificates
+     WHERE user_id = ? AND track_id = ?`,
+    [userId, track.id]
+  );
+  const cert = rows[0];
+  if (!cert) return null;
+
+  return {
+    id: cert.id,
+    trackId: track.id,
+    trackName: track.name,
+    trackSlug: track.slug,
+    fullName: cert.full_name,
+    quizScore: Number(cert.quiz_score) || percent,
+    certificateText: cert.certificate_text,
+    issuedAt: cert.issued_at,
+  };
+}
+
+// TODO: pindahkan lastResult ke tabel DB agar tidak hilang saat isolate recycle.
 const resultsStore = new Map();
 
 function getUserResults(userId) {
@@ -102,29 +233,44 @@ export const onRequestGet = async ({ request, env }) => {
   const url = new URL(request.url);
   const userId = url.searchParams.get('userId');
   const mode = url.searchParams.get('mode');
+  const trackRef = {
+    trackId: url.searchParams.get('trackId'),
+    trackSlug: url.searchParams.get('trackSlug'),
+  };
 
   if (!userId) return json({ error: 'userId wajib.' }, 400);
 
-  // requireDb isn't strictly needed for this in-memory version yet, but
-  // kept here (mirroring dashboard.js) so wiring in real persistence
-  // later is a drop-in change rather than a rewrite.
+  let db;
   try {
-    requireDb(env);
+    db = requireDb(env);
   } catch (e) {
     return json({ error: e.message }, e.status || 500);
   }
 
-  const bank = bankFor(mode);
-  const questions = (QUESTION_BANKS[bank] || []).map(stripAnswers);
-  const results = getUserResults(userId);
-  const lastResult = results[bank] || null;
+  try {
+    const bank = bankFor(mode);
+    const questions = QUESTION_BANKS[bank] || [];
+    const results = getUserResults(userId);
+    const lastResult = results[bank] || null;
 
-  return json({
-    questions,
-    estimatedMinutes: bank === 'certification' ? 60 : 50,
-    rank: lastResult?.rank || 'Beginner',
-    lastResult,
-  });
+    let track = null;
+    if (bank === 'certification') {
+      track = await resolveTrack(db, trackRef);
+    }
+
+    return json({
+      questions: questions.map(stripAnswers),
+      estimatedMinutes: bank === 'certification' ? 60 : 50,
+      rank: lastResult?.rank || 'Beginner',
+      lastResult,
+      track: track ? { id: track.id, name: track.name, slug: track.slug } : null,
+    });
+  } catch (err) {
+    console.error('[api/dashboard/exam GET]', err);
+    return json({ error: 'Internal error' }, 500);
+  } finally {
+    await db.close();
+  }
 };
 
 export const onRequestPost = async ({ request, env }) => {
@@ -135,36 +281,53 @@ export const onRequestPost = async ({ request, env }) => {
     return json({ error: 'Body JSON tidak valid.' }, 400);
   }
 
-  const { userId, mode, answers } = body || {};
+  const { userId, mode, answers, trackId, trackSlug } = body || {};
   if (!userId || !Array.isArray(answers)) {
     return json({ error: 'userId and answers[] are required' }, 400);
   }
 
+  let db;
   try {
-    requireDb(env);
+    db = requireDb(env);
   } catch (e) {
     return json({ error: e.message }, e.status || 500);
   }
 
-  const bank = bankFor(mode);
-  const questions = QUESTION_BANKS[bank] || [];
+  try {
+    const bank = bankFor(mode);
+    const questions = QUESTION_BANKS[bank] || [];
+    const trackRef = { trackId, trackSlug };
 
-  const score = questions.reduce((acc, q) => {
-    const given = answers.find((a) => a.questionId === q.id)?.selected || [];
-    const isCorrect =
-      given.length === q.correct.length &&
-      [...given].sort().every((v, i) => v === [...q.correct].sort()[i]);
-    return acc + (isCorrect ? 1 : 0);
-  }, 0);
+    const score = questions.reduce((acc, q) => {
+      const given = answers.find((a) => a.questionId === q.id)?.selected || [];
+      const isCorrect =
+        given.length === q.correct.length &&
+        [...given].sort().every((v, i) => v === [...q.correct].sort()[i]);
+      return acc + (isCorrect ? 1 : 0);
+    }, 0);
 
-  const total = questions.length || 1;
-  const percent = Math.round((score / total) * 100);
-  const rank = computeRank(percent);
-  const result = { score, total, percent, rank, at: new Date().toISOString() };
+    const total = questions.length || 1;
+    const percent = Math.round((score / total) * 100);
+    const rank = computeRank(percent);
+    const result = { score, total, percent, rank, at: new Date().toISOString() };
 
-  // TODO: persist with db.execute(...) instead of an in-memory Map.
-  const results = getUserResults(userId);
-  results[bank] = result;
+    let certificate = null;
+    if (bank === 'certification') {
+      try {
+        certificate = await issueCertificate(db, { userId, trackRef, percent });
+      } catch (err) {
+        console.error('[api/dashboard/exam] issueCertificate', err);
+      }
+    }
 
-  return json(result);
+    const results = getUserResults(userId);
+    results[bank] = result;
+
+    return json({ ...result, certificate });
+  } catch (err) {
+    console.error('[api/dashboard/exam POST]', err);
+    return json({ error: 'Internal error' }, 500);
+  } finally {
+    await db.close();
+  }
 };

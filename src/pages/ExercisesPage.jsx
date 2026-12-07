@@ -78,7 +78,7 @@ export default function ExercisesPage() {
 
       <div className="flex flex-col lg:flex-row gap-8 px-6 py-8">
         <aside className="w-full lg:w-64 shrink-0 lg:order-1">
-          <div className="lg:sticky lg:top-[124px] flex flex-col gap-6">
+          <div className="lg:sticky lg:top-[7.75rem] flex flex-col gap-6">
             <TutorialSidebar
               items={sidebarItems}
               title={`${name.toUpperCase()} TUTORIAL`}

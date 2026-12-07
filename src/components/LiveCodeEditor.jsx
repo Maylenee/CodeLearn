@@ -55,7 +55,7 @@ print(greet("World"))
 
 function MacBar({ url }) {
   return (
-    <div className="flex items-center justify-between bg-[#111c26] px-4 py-2.5">
+    <div className="flex items-center justify-between bg-[#1a1d1a] px-4 py-2.5">
       <div className="flex gap-1.5">
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
@@ -74,7 +74,7 @@ export default function LiveCodeEditor() {
   const srcDoc = useMemo(() => buildDoc({ html: frontendCode }), [frontendCode]);
 
   return (
-    <div className="mt-8 overflow-hidden rounded-lg bg-[#111c26] shadow-xl text-left">
+    <div className="mt-8 overflow-hidden rounded-lg bg-[#1a1d1a] shadow-xl text-left">
       <MacBar url="CodeLearn · Coba kode" />
       <div className="flex text-xs">
         <button

@@ -240,7 +240,22 @@ async function main() {
     'INSERT INTO user_stats (user_id, streak_current, streak_best, total_xp, lessons_done, exercises_done, quizzes_done, last_active_at) VALUES (?, 3, 5, 120, 8, 12, 1, ?) ON CONFLICT(user_id) DO NOTHING',
     [userId, new Date().toISOString()]
   );
+  await db.execute(
+    `INSERT INTO certificates (id, user_id, track_id, full_name, quiz_score, certificate_text, issued_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, track_id) DO NOTHING`,
+    [
+      'cert-demo-html',
+      userId,
+      htmlTrackId,
+      'Lukman Hakim',
+      90,
+      'Sertifikat ini diberikan kepada Lukman Hakim karena telah berhasil menyelesaikan ujian sertifikasi HTML dengan nilai 90%.',
+      new Date().toISOString(),
+    ]
+  );
   console.log('  users: demo@devacademy.com');
+  console.log('  certificate: HTML (demo)');
 
   // Achievements
   const ACHIEVEMENTS = [
