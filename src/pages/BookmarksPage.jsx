@@ -2,8 +2,10 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AccountLayout from "../components/AccountLayout.jsx";
 import { TrackIcon } from "../components/icons.jsx";
+import { Trash2 } from "lucide-react";
 
 import { fetchBookmarks } from "../api.js";
+
 function BookmarkOutlineIcon() {
   return (
     <svg
@@ -28,6 +30,23 @@ export default function BookmarksPage() {
   });
   const [bookmarks, setBookmarks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const remove = async (b) => {
+    const prev = bookmarks;
+    setBookmarks((list) => list.filter((x) => x.id !== b.id));
+    setError("");
+    try {
+      const q = new URLSearchParams({ userId });
+      if (b.lessonId) q.set("lessonId", b.lessonId);
+      else if (b.trackId) q.set("trackId", b.trackId);
+      const res = await fetch(`/api/dashboard/bookmarks?${q.toString()}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+    } catch {
+      setBookmarks(prev);
+      setError("Bookmark gagal dihapus. Coba lagi.");
+    }
+  };
 
   useEffect(() => {
     if (!userId) {
@@ -56,6 +75,12 @@ export default function BookmarksPage() {
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-[13px] text-red-700">
+            {error}
+          </p>
+        )}
+
         {loading ? (
           <div className="bg-white rounded-lg border border-slate-200 py-20 flex items-center justify-center text-slate-400">
             Loading…
@@ -66,7 +91,7 @@ export default function BookmarksPage() {
             <p className="text-[18px] font-semibold text-slate-800 mt-4">No bookmarks found</p>
             <p className="text-[14px] text-slate-500 mt-1">
               Click the bookmark icon in tutorials to save your favorite tutorials.{" "}
-              <Link to="/learn" className="text-green-600 underline font-medium">
+              <Link to="/" className="text-green-600 underline font-medium">
                 Start learning by clicking here!
               </Link>
             </p>
@@ -77,17 +102,26 @@ export default function BookmarksPage() {
               <div key={b.id} className="flex items-center gap-4 px-4 py-3">
                 <TrackIcon slug={b.trackSlug} name={b.trackName} color={b.color} size={40} className="shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] text-slate-400">{b.trackName || "Resource"}</p>
+                  <p className="text-[12px] text-slate-400">{b.trackName || "Resource"}{b.createdAt ? ` · ${new Date(b.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}` : ""}</p>
                   <p className="text-[15px] font-semibold text-slate-900 truncate">{b.title}</p>
                 </div>
-                {b.trackSlug && (
+                {(b.url || b.trackSlug) && (
                   <Link
-                    to={`/learn/${b.trackSlug}`}
+                    to={b.url || `/learn/${b.trackSlug}`}
                     className="text-green-600 text-[13px] font-semibold hover:underline whitespace-nowrap"
                   >
                     Open
                   </Link>
                 )}
+                <button
+                  type="button"
+                  onClick={() => remove(b)}
+                  aria-label={`Hapus bookmark ${b.title}`}
+                  title="Hapus bookmark"
+                  className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600"
+                >
+                  <Trash2 size={16} />
+                </button>
               </div>
             ))}
           </div>

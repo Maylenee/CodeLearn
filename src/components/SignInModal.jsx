@@ -3,6 +3,7 @@ import { signInWithPopup } from "firebase/auth";
 import { firebaseAuth, googleProvider } from "../firebase.js";
 
 import { postJson } from "../api.js";
+import ForgotPasswordModal from "./ForgotPasswordModal.jsx";
 function GoogleIcon({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
@@ -29,6 +30,7 @@ export default function SignInModal({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   const handleGoogle = async () => {
     setError("");
@@ -74,6 +76,21 @@ export default function SignInModal({
       setLoading(false);
     }
   };
+
+  if (forgot) {
+    return (
+      <ForgotPasswordModal
+        initialEmail={email}
+        onClose={onClose}
+        onBack={(e) => {
+          if (e) setEmail(e);
+          setPassword("");
+          setError("");
+          setForgot(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black/40 z-50 flex justify-end" onClick={onClose}>
@@ -128,7 +145,10 @@ export default function SignInModal({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-[13px] font-semibold text-slate-700">Password</label>
-                <span className="text-[11px] text-green-600 font-semibold cursor-pointer">
+                <span
+                  className="text-[11px] text-green-600 font-semibold cursor-pointer"
+                  onClick={() => setForgot(true)}
+                >
                   Forgot your password?
                 </span>
               </div>

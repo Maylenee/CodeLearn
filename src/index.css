@@ -227,3 +227,15 @@
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
+
+/* ── Cetak sertifikat: hanya kanvas sertifikat, A4 landscape ── */
+@page { size: A4 landscape; margin: 0; }
+.cert-print-root { display: none; }
+@media print {
+  html, body { margin: 0 !important; background: #fff !important; }
+  body > *:not(.cert-print-root) { display: none !important; }
+  .cert-print-root {
+    display: block !important; width: 1123px; height: 793px; overflow: hidden;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}

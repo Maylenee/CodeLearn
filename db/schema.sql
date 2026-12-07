@@ -210,3 +210,16 @@ CREATE TABLE IF NOT EXISTS bookmarks (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_bookmarks_user ON bookmarks(user_id, created_at DESC);
+
+-- ---------- Reset password (OTP lewat email) ----------
+-- Satu baris per email. otp_hash & token disimpan sebagai hash, bukan teks asli.
+CREATE TABLE IF NOT EXISTS password_resets (
+  email               TEXT PRIMARY KEY COLLATE NOCASE,
+  otp_hash            TEXT NOT NULL,
+  attempts            INTEGER NOT NULL DEFAULT 0,
+  expires_at          INTEGER NOT NULL,          -- epoch ms, masa berlaku OTP
+  last_sent_at        INTEGER NOT NULL,          -- epoch ms, utk jeda kirim ulang
+  token_hash          TEXT,                      -- hash reset token setelah OTP benar
+  token_expires_at    INTEGER,
+  created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

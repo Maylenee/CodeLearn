@@ -38,3 +38,33 @@ export async function verifyPassword(password, stored) {
 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// ---------- Reset password (OTP) ----------
+export const OTP_TTL_MS = 10 * 60 * 1000; // masa berlaku OTP
+export const TOKEN_TTL_MS = 10 * 60 * 1000; // masa berlaku reset token setelah OTP benar
+export const RESEND_COOLDOWN_MS = 60 * 1000;
+export const MAX_OTP_ATTEMPTS = 5;
+
+export async function sha256Hex(input) {
+  return abToHex(await crypto.subtle.digest('SHA-256', enc.encode(input)));
+}
+
+// OTP 6 digit, acak kriptografis tanpa modulo bias yang berarti.
+export function randomOtp() {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  return String(n).padStart(6, '0');
+}
+
+export const randomToken = () => abToHex(crypto.getRandomValues(new Uint8Array(24)));
+
+// Hash OTP/token diikat ke email + pepper opsional (env OTP_SECRET).
+export const hashSecret = (env, email, value) =>
+  sha256Hex(`${env.OTP_SECRET || 'codelearn'}:${email}:${value}`);
+
+export async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}

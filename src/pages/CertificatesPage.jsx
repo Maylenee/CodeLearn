@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import AccountLayout from "../components/AccountLayout.jsx";
 import HtmlTestModal from "../components/HtmlTestModal.jsx";
 import { TrackIcon } from "../components/icons.jsx";
-import { Search, ArrowDown, X, Award } from "lucide-react";
+import { Search, ArrowDown, X, Award, Printer } from "lucide-react";
+import CertificateView, { certificateNumber } from "../components/CertificateView.jsx";
 
 async function fetchCertificates(userId) {
   const res = await fetch(`/api/dashboard/certificates?userId=${encodeURIComponent(userId)}`);
@@ -11,70 +12,47 @@ async function fetchCertificates(userId) {
 }
 
 function CertificateModal({ certificate, onClose }) {
+  useEffect(() => {
+    if (!certificate) return;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [certificate, onClose]);
+
   if (!certificate) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start justify-center overflow-y-auto py-10 px-4">
-      <div className="relative bg-white rounded-2xl w-full max-w-2xl shadow-xl p-8">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700"
-          aria-label="Close"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="text-center border-4 border-double border-green-200 rounded-xl px-6 py-10">
-          <TrackIcon
-            name={certificate.trackName}
-            size={56}
-            className="mx-auto mb-4"
-          />
-          <p className="text-[12px] font-semibold tracking-[0.2em] text-green-600 uppercase mb-1">
-            Sertifikat Kelulusan
-          </p>
-          <h2 className="text-[26px] font-bold text-slate-900 mb-4">
-            {certificate.trackName}
-          </h2>
-          <p className="text-[13px] text-slate-500 mb-1">Diberikan kepada</p>
-          <p className="text-[24px] font-bold text-slate-900 mb-4">
-            {certificate.fullName || "CodeLearn Learner"}
-          </p>
-          <p className="text-[14px] text-slate-600 max-w-md mx-auto mb-6">
-            {certificate.certificateText ||
-              `has successfully completed the ${certificate.trackName} certification exam.`}
-          </p>
-          <div className="flex items-center justify-center gap-8 text-[12px] text-slate-500">
-            <span>
-              Score:{" "}
-              <strong className="text-slate-800">
-                {certificate.quizScore != null ? `${certificate.quizScore}%` : "-"}
-              </strong>
-            </span>
-            <span>
-              Issued:{" "}
-              <strong className="text-slate-800">
-                {certificate.issuedAt
-                  ? new Date(certificate.issuedAt).toLocaleDateString()
-                  : "-"}
-              </strong>
-            </span>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-8 backdrop-blur-sm"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="relative w-full max-w-[1000px] rounded-2xl bg-paper p-4 shadow-2xl sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3 print:hidden">
+          <div>
+            <p className="text-[15px] font-bold text-slate-900">Sertifikat {certificate.trackName}</p>
+            <p className="text-[12px] text-slate-500">No. {certificateNumber(certificate)}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-green-700 px-4 py-2 text-[13px] font-semibold text-white hover:bg-green-800"
+            >
+              <Printer className="h-4 w-4" /> Cetak<span className="hidden sm:inline">&nbsp;/ Simpan PDF</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="rounded-md p-2 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+              aria-label="Tutup"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-3 mt-6">
-          <button
-            onClick={() => window.print()}
-            className="border border-slate-300 hover:bg-slate-50 text-[13px] font-semibold text-slate-700 px-5 py-2 rounded-md"
-          >
-            Print
-          </button>
-          <button
-            onClick={onClose}
-            className="bg-green-600 hover:bg-green-700 text-white text-[13px] font-semibold px-5 py-2 rounded-md"
-          >
-            Close
-          </button>
-        </div>
+        <CertificateView certificate={certificate} />
+
+        <p className="mt-3 text-center text-[12px] text-slate-500 print:hidden">
+          Di jendela cetak, pilih <strong>Simpan sebagai PDF</strong> untuk mengunduhnya.
+        </p>
       </div>
     </div>
   );
@@ -174,7 +152,7 @@ export default function CertificatesPage() {
                   </div>
                   <span className="text-[12px] text-slate-500 whitespace-nowrap">
                     {c.quizScore != null ? `${c.quizScore}%` : ""} ·{" "}
-                    {c.issuedAt ? new Date(c.issuedAt).toLocaleDateString() : ""}
+                    {c.issuedAt ? new Date(c.issuedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""}
                   </span>
                   <button
                     onClick={() => setViewingCert(c)}

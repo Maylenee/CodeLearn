@@ -3,6 +3,17 @@
 // Menggunakan context.sandbox.* (bukan context.tools) supaya deterministik
 // tanpa LLM. Hanya tersedia di runtime Makers (eo:dev / deploy), bukan Vite.
 
+import { rateLimit, clientKey, originAllowed, corsFor } from "../_shared/guard.js";
+
+// Agent ini tidak memakai LLM, jadi tidak ada prompt yang bisa disuntik. Pengamannya:
+// allowlist bahasa (tanpa fallback shell mentah), batas ukuran kode, rate limit,
+// dan pembatasan origin (ALLOWED_ORIGINS).
+const MAX_CODE_CHARS = 20_000;
+const ALLOWED_LANGS = new Set([
+  "html", "css", "js", "javascript", "node", "python", "py", "r",
+  "bash", "sh", "shell", "cpp", "c", "java", "go", "rust",
+]);
+
 // Bahasa yang dijalankan via Jupyter kernel (runCode).
 const RUNCODE_LANGS = {
   python: "python",
@@ -49,16 +60,13 @@ const RENDER_ZOOM = 1.3;
 const RENDER_MIN_HEIGHT = 200;
 const RENDER_MAX_HEIGHT = 4000; // batas atas jaga-jaga untuk halaman sangat panjang
 
-function corsHeaders() {
-  return {
-    // GANTI '*' dengan origin tertentu untuk production.
-    // Endpoint ini menjalankan kode arbitrer — jangan biarkan CORS wildcard
-    // tanpa lapisan auth (lihat requireAuth di bawah).
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Makers-Conversation-Id, Authorization",
-  };
-}
+// Set ALLOWED_ORIGINS (pisah koma) di env untuk production; kosong = '*'.
+let _cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Makers-Conversation-Id, Authorization",
+};
+const corsHeaders = () => _cors;
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -332,20 +340,12 @@ async function execute(context, language, code, timeoutSec, reqId) {
     };
   }
 
-  // Fallback: shell
-  const r = await context.sandbox.commands.run(code, { timeout });
-  return {
-    ok: true,
-    engine: "commands",
-    language: effectiveLang || "shell",
-    stdout: r.stdout ?? "",
-    stderr: r.stderr ?? "",
-    exitCode: r.exitCode ?? null,
-    error: r.exitCode ? r.stderr || `Process exited with code ${r.exitCode}` : null,
-  };
+  // Tidak ada fallback ke shell mentah: bahasa di luar allowlist ditolak di onRequest.
+  throw new Error(`Bahasa "${effectiveLang}" tidak didukung.`);
 }
 
 export async function onRequest(context) {
+  _cors = corsFor(context, "POST, OPTIONS");
   if (context.request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders() });
   }
@@ -359,6 +359,11 @@ export async function onRequest(context) {
   //   return unauthorizedResponse(e.reason);
   // }
 
+  if (!originAllowed(context)) return json({ ok: false, error: "Origin tidak diizinkan." }, 403);
+  if (!rateLimit(`run:${clientKey(context)}`, 15, 60_000)) {
+    return json({ ok: false, error: "Terlalu banyak eksekusi. Coba lagi sebentar." }, 429);
+  }
+
   const body = await parseBody(context);
   const code = typeof body.code === "string" ? body.code : "";
   const language = typeof body.language === "string" ? body.language : "auto";
@@ -367,6 +372,13 @@ export async function onRequest(context) {
     : 15;
 
   if (!code) return json({ ok: false, error: "'code' is required" }, 400);
+  if (code.length > MAX_CODE_CHARS) {
+    return json({ ok: false, error: `Kode terlalu panjang (maks ${MAX_CODE_CHARS} karakter).` }, 413);
+  }
+  const lang = language.toLowerCase();
+  if (lang !== "auto" && !ALLOWED_LANGS.has(lang)) {
+    return json({ ok: false, error: "Bahasa tidak didukung." }, 400);
+  }
 
   if (!context.sandbox) {
     return json(
@@ -385,6 +397,7 @@ export async function onRequest(context) {
     const result = await execute(context, language, code, timeout, reqId);
     return json(result);
   } catch (err) {
-    return json({ ok: false, engine: "error", error: err?.message || String(err) }, 500);
+    console.error("[code-runner]", err);
+    return json({ ok: false, engine: "error", error: "Eksekusi gagal. Periksa kodenya lalu coba lagi." }, 500);
   }
 }

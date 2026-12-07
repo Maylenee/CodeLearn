@@ -8,7 +8,6 @@ export function buildSidebarItems({
   exercises,
   references,
   lessonSlug,
-  homeActive,
 }) {
   const items = [];
   let current = null;
@@ -50,10 +49,5 @@ export function buildSidebarItems({
       }))
     );
   }
-  items.unshift({
-    label: `${name} HOME`,
-    link: `/learn/${slug}`,
-    active: Boolean(homeActive),
-  });
   return items;
 }

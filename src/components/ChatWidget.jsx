@@ -103,6 +103,28 @@ function saveHistory(key, messages) {
   localStorage.setItem(`${HISTORY_KEY}:${key}`, JSON.stringify(messages.slice(-100)));
 }
 
+// Tinggi layar yang benar-benar terlihat pengguna. Saat browser/ekstensi mengambil
+// screenshot full page, jendela dibuat setinggi seluruh halaman sehingga elemen
+// `position: fixed; bottom` ikut turun ke footer. screen.availHeight tidak ikut
+// berubah, jadi dipakai sebagai batas atas: bubble tetap di sudut kanan-bawah
+// layar pertama (bagian atas halaman), bukan di footer.
+function visibleHeight() {
+  const ih = window.innerHeight;
+  const sh = window.screen?.availHeight || ih;
+  return Math.min(ih, sh);
+}
+
+function useVisibleHeight() {
+  const [h, setH] = useState(() => visibleHeight());
+  useEffect(() => {
+    const update = () => setH(visibleHeight());
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return h;
+}
+
 function getPageContext() {
   const main = document.querySelector("main");
   const node = main || document.body;
@@ -129,6 +151,7 @@ function ChatPanel({ scope, open, setOpen }) {
   const [sending, setSending] = useState(false);
   const [streamingReply, setStreamingReply] = useState(null);
   const messagesRef = useRef(null);
+  const viewH = useVisibleHeight();
 
   useEffect(() => {
     const el = messagesRef.current;
@@ -200,9 +223,14 @@ function ChatPanel({ scope, open, setOpen }) {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3 font-sans">
+    <div
+      className="pointer-events-none fixed right-0 top-0 z-50 flex flex-col items-end justify-end gap-3 p-5 font-sans"
+      style={{ height: viewH }}
+    >
       {open && (
-        <div className="w-[min(380px,calc(100vw-2.5rem))] h-[520px] max-h-[calc(100vh-8rem)] flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
+        <div
+          style={{ maxHeight: viewH - 112 }}
+          className="pointer-events-auto w-[min(380px,calc(100vw-2.5rem))] h-[520px] flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-emerald-500 text-white">
             <div className="flex items-center gap-2">
@@ -326,7 +354,7 @@ function ChatPanel({ scope, open, setOpen }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Buka chat"
-          className="w-14 h-14 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 transition-transform hover:scale-105"
+          className="pointer-events-auto w-14 h-14 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 transition-transform hover:scale-105"
         >
           <MessageCircle size={24} />
         </button>

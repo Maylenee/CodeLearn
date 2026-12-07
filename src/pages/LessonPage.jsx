@@ -2,33 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Bookmark } from "lucide-react";
+import BookmarkButton from "../components/BookmarkButton.jsx";
 import Navbar from "../components/Navbar.jsx";
 import { buildSidebarItems } from "../sidebar.js";
 import { LangTabs, TutorialSidebar, TutorialFooter } from "../components/TutorialLayout.jsx";
 import LearningProgress from "../components/LearningProgress.jsx";
 
-import { postJson, fetchTrack, fetchBookmarks, titleCase } from "../api.js";
-async function addBookmark(payload) {
-  return postJson("/api/dashboard/bookmarks", payload);
-}
-
-async function removeBookmark({ userId, lessonId, trackId }) {
-  const q = new URLSearchParams();
-  q.set("userId", userId);
-  if (lessonId) q.set("lessonId", lessonId);
-  if (trackId) q.set("trackId", trackId);
-  const res = await fetch(`/api/dashboard/bookmarks?${q.toString()}`, { method: "DELETE" });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Gagal menghapus bookmark.");
-  return data;
-}
-
-
-
-
-
-
+import { fetchTrack, titleCase } from "../api.js";
+import { cleanLessonMarkdown } from "../lessonContent.js";
 
 /**
  * Some content_md coming from the API has had its real line breaks collapsed
@@ -441,33 +422,16 @@ export default function LessonPage() {
   const [quizzes, setQuizzes] = useState([]);
   const [references, setReferences] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [bookmarked, setBookmarked] = useState(false);
-  const [savingBookmark, setSavingBookmark] = useState(false);
 
   const name = track?.name || fallbackName;
 
-  const index = lessons.findIndex((l) => l.slug === lessonSlug);
-  const lesson = index >= 0 ? lessons[index] : null;
-  const prev = index > 0 ? lessons[index - 1] : null;
-  const next = index >= 0 && index < lessons.length - 1 ? lessons[index + 1] : null;
-
-  useEffect(() => {
-    if (!userId || !lesson) {
-      setBookmarked(false);
-      return;
-    }
-    let alive = true;
-    fetchBookmarks(userId)
-      .then((d) => {
-        if (!alive) return;
-        const found = (d.bookmarks || []).some((b) => b.lessonId === lesson.id);
-        setBookmarked(found);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [userId, lesson]);
+  // "HOME" tidak lagi halaman sendiri: /learn/:slug langsung membuka lesson pertama.
+  const chapters = useMemo(() => lessons.filter((l) => l.slug !== "home"), [lessons]);
+  const activeSlug = !lessonSlug || lessonSlug === "home" ? chapters[0]?.slug : lessonSlug;
+  const index = chapters.findIndex((l) => l.slug === activeSlug);
+  const lesson = index >= 0 ? chapters[index] : null;
+  const prev = index > 0 ? chapters[index - 1] : null;
+  const next = index >= 0 && index < chapters.length - 1 ? chapters[index + 1] : null;
 
   // Progres real: XP + streak diberikan HANYA saat user benar-benar
   // membaca/menyelesaikan lesson — dipicu ketika ia scroll mencapai bagian
@@ -545,34 +509,6 @@ export default function LessonPage() {
     [navigate, lesson?.title, slug, lessonSlug]
   );
 
-  const handleBookmark = async () => {
-    if (!userId) {
-      alert("Please sign in to bookmark lessons.");
-      return;
-    }
-    if (!lesson) return;
-    setSavingBookmark(true);
-    try {
-      if (bookmarked) {
-        await removeBookmark({ userId, lessonId: lesson.id });
-        setBookmarked(false);
-      } else {
-        await addBookmark({
-          userId,
-          trackId: track?.id,
-          lessonId: lesson.id,
-          title: lesson.title,
-          url: `/learn/${slug}/${lesson.slug}`,
-        });
-        setBookmarked(true);
-      }
-    } catch (e) {
-      alert(e.message || "Gagal menyimpan bookmark.");
-    } finally {
-      setSavingBookmark(false);
-    }
-  };
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -602,7 +538,7 @@ export default function LessonPage() {
   }, [slug]);
 
   const contentMd = useMemo(() => {
-    const md = normalizeFlattenedMarkdown(lesson?.content_md || "");
+    const md = normalizeFlattenedMarkdown(cleanLessonMarkdown(lesson?.content_md || ""));
     // Judul chapter sudah ditampilkan besar di header, jadi buang H1 pertama
     // agar tidak duplikat di dalam konten.
     return md.replace(/^\s*#\s+.*(\r?\n|$)/, "").replace(/^\s+/, "");
@@ -613,8 +549,8 @@ export default function LessonPage() {
     if (!lessons.length) {
       return slug === "html" ? null : [{ type: "group", label: `${name} Tutorial` }];
     }
-    return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references, lessonSlug });
-  }, [lessons, slug, name, quizzes, exercises, references, loading, lessonSlug]);
+    return buildSidebarItems({ lessons, slug, name, quizzes, exercises, references, lessonSlug: activeSlug });
+  }, [lessons, slug, name, quizzes, exercises, references, loading, activeSlug]);
 
   return (
     <div className="font-sans text-[#1a1d1a] bg-white min-h-screen">
@@ -622,7 +558,7 @@ export default function LessonPage() {
       />
       <LangTabs />
 
-      <div className="flex flex-col lg:flex-row gap-8 px-6 py-8">
+      <div className="mx-auto flex max-w-[1180px] flex-col gap-8 px-5 py-8 lg:flex-row">
         <aside className="w-full lg:w-64 shrink-0 order-1">
           <div className="lg:sticky lg:top-[7.75rem] flex flex-col gap-6">
             <TutorialSidebar
@@ -634,7 +570,7 @@ export default function LessonPage() {
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 order-2 max-w-3xl">
+        <main className="min-w-0 flex-1 order-2">
           {loading ? (
             <div className="space-y-3">
               <div className="h-8 w-1/3 bg-slate-100 rounded animate-pulse" />
@@ -656,18 +592,13 @@ export default function LessonPage() {
             <>
               <div className="mb-6 flex items-start justify-between gap-4">
                 <h1 className="text-3xl font-black text-[#1a1d1a]">{lesson?.title}</h1>
-                <button
-                  type="button"
-                  onClick={handleBookmark}
-                  disabled={savingBookmark}
-                  title={bookmarked ? "Remove bookmark" : "Bookmark this lesson"}
-                  className="mt-1 shrink-0 rounded-md p-2 hover:bg-slate-100 disabled:opacity-50"
-                >
-                  <Bookmark
-                    size={22}
-                    className={bookmarked ? "fill-emerald-600 text-emerald-600" : "text-slate-400"}
-                  />
-                </button>
+                <BookmarkButton
+                  className="mt-1"
+                  trackId={track?.id}
+                  lessonId={lesson.id}
+                  title={lesson.title}
+                  url={`/learn/${slug}/${lesson.slug}`}
+                />
               </div>
 
               {/* progress bar — isian mengikuti scroll halaman, konsisten dgn TutorialPage */}
@@ -703,12 +634,24 @@ export default function LessonPage() {
                 {contentMd || "Konten sedang disiapkan."}
               </ReactMarkdown>
 
-              {lesson.video_title && (
+              {lesson.video_title && lesson.video_embed_url && (
                 <LessonVideo title={lesson.video_title} embedUrl={lesson.video_embed_url} />
               )}
 
               {(exercises.length > 0 || quizzes.length > 0) && (
                 <div className="mt-10 grid gap-4 md:grid-cols-2">
+                  <div className="border border-slate-200 rounded-lg p-6 md:col-span-2">
+                    <p className="text-lg font-bold">{name} Examples</p>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Kumpulan contoh kode {name} yang bisa langsung kamu ubah dan jalankan.
+                    </p>
+                    <Link
+                      to={`/learn/${slug}/examples`}
+                      className="mt-4 inline-block bg-slate-100 text-sm font-semibold px-4 py-2 rounded hover:bg-slate-200"
+                    >
+                      See all {name} Examples
+                    </Link>
+                  </div>
                   {exercises.length > 0 && (
                     <div className="bg-[#1a1d1a] rounded-lg p-6 text-white">
                       <p className="text-lg font-bold">{name} Exercises</p>
@@ -746,7 +689,7 @@ export default function LessonPage() {
                   prev={prev}
                   next={next}
                   index={index}
-                  total={lessons.length}
+                  total={chapters.length}
                   title={lesson?.title}
                 />
               </div>

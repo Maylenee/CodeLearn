@@ -1,6 +1,5 @@
 import { Routes, Route, useParams, Navigate } from "react-router-dom";
 import LearnHomePage from "./pages/LearnHomePage.jsx";
-import TutorialPage from "./pages/TutorialPage.jsx";
 import LessonPage from "./pages/LessonPage.jsx";
 import ExamplesPage from "./pages/ExamplesPage.jsx";
 import ReferencePage from "./pages/ReferencePage.jsx";
@@ -16,14 +15,9 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import PlaygroundPage from "./pages/PlaygroundPage.jsx";
 import PublicProfilePage from "./pages/PublicProfilePage.jsx";
 
-function TutorialRoute() {
-  const { slug } = useParams();
-  return <TutorialPage key={slug} />;
-}
-
 function LessonRoute() {
   const { slug, lessonSlug } = useParams();
-  return <LessonPage key={`${slug}/${lessonSlug}`} />;
+  return <LessonPage key={`${slug}/${lessonSlug || ""}`} />;
 }
 
 function ExamplesRoute() {
@@ -66,8 +60,8 @@ export default function App() {
     <>
       <Routes>
         <Route path="/" element={<LearnHomePage />} />
-        <Route path="/learn/:slug" element={<TutorialRoute />} />
-        <Route path="/learn/:slug/home" element={<TutorialRoute />} />
+        <Route path="/learn/:slug" element={<LessonRoute />} />
+        <Route path="/learn/:slug/home" element={<LessonRoute />} />
         <Route path="/learn/:slug/:lessonSlug" element={<LessonRoute />} />
         <Route path="/learn/:slug/examples" element={<ExamplesRoute />} />
         <Route path="/learn/:slug/reference" element={<ReferenceRoute />} />
